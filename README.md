@@ -1,4 +1,19 @@
-<h1 align=center>caelestia-shell</h1>
+<h1 align=center>caelestia-shell (Hafidz's Customized Fork)</h1>
+
+> [!IMPORTANT]
+> **Custom Fork by Hafidz Muzakky**  
+> This repository is a fully customized, production-ready fork of Caelestia Shell and complete Arch Linux environment.  
+> It comes with built-in hardware-accelerated **Live Video Wallpapers** (`mpvpaper`), animated wallpaper collection, complete third-party applications integration (Antigravity, ZapFast, Brave, Chrome, Filee, Craft Suite), anti-OOM compile protections, and an automated end-to-end installer (`install.sh`).
+
+## Quick Installation on Clean Arch Linux
+
+```bash
+git clone https://github.com/nekoshirro/caelestia-fork.git
+cd caelestia-fork
+./install.sh
+```
+
+---
 
 <div align=center>
 

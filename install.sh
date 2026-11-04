@@ -1,0 +1,387 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Caelestia Shell & Custom System Installer
+# Repository: https://github.com/nekoshirro/caelestia-fork.git
+# Author: Hafidz Muzakky <ais.muzakky@gmail.com>
+# ==============================================================================
+
+set -euo pipefail
+
+# Colors & Logging
+BOLD="\033[1m"
+GREEN="\033[1;32m"
+BLUE="\033[1;34m"
+YELLOW="\033[1;33m"
+RED="\033[1;31m"
+CYAN="\033[1;36m"
+RESET="\033[0m"
+
+log() { echo -e "${BLUE}[*]${RESET} $1"; }
+ok()  { echo -e "${GREEN}[✓]${RESET} $1"; }
+warn(){ echo -e "${YELLOW}[!]${RESET} $1"; }
+err() { echo -e "${RED}[✗]${RESET} $1"; exit 1; }
+banner() {
+    echo -e "${CYAN}${BOLD}"
+    echo "====================================================================="
+    echo "       Caelestia Shell & Full Environment Automated Installer       "
+    echo "====================================================================="
+    echo -e "${RESET}"
+}
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TEMP_SWAP_CREATED=false
+
+cleanup() {
+    if [ "$TEMP_SWAP_CREATED" = true ] && [ -f /swapfile_temp ]; then
+        log "Cleaning up temporary 16GB build swap..."
+        sudo swapoff /swapfile_temp 2>/dev/null || true
+        sudo rm -f /swapfile_temp || true
+        ok "Temporary swap removed."
+    fi
+}
+trap cleanup EXIT INT TERM
+
+# ------------------------------------------------------------------------------
+# 1. Environment & Privilege Checks
+# ------------------------------------------------------------------------------
+banner
+
+if [ "$(id -u)" -eq 0 ]; then
+    err "Please do NOT run this script directly as root or with sudo!\nRun it as your normal user: ./install.sh\nThe script will request sudo when required."
+fi
+
+if [ ! -f /etc/arch-release ]; then
+    err "This installer is designed specifically for Arch Linux."
+fi
+
+log "Authenticating sudo credentials..."
+sudo -v
+# Keep sudo alive in background
+while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
+SUDO_PID=$!
+trap 'kill "$SUDO_PID" 2>/dev/null || true; cleanup' EXIT INT TERM
+
+# ------------------------------------------------------------------------------
+# 2. Performance Tuning & Anti-OOM Swap
+# ------------------------------------------------------------------------------
+log "Checking memory & configuring anti-OOM compile protections..."
+TOTAL_SWAP_KB=$(grep SwapTotal /proc/meminfo | awk '{print $2}')
+if [ "$TOTAL_SWAP_KB" -lt 16000000 ]; then
+    log "Available swap is under 16GB. Creating 16GB temporary high-speed swap for compile safety..."
+    if swapon --show=NAME --noheadings | grep -qx "/swapfile_temp"; then
+        sudo swapoff /swapfile_temp 2>/dev/null || true
+    fi
+    sudo rm -f /swapfile_temp
+    sudo fallocate -l 16G /swapfile_temp || sudo dd if=/dev/zero of=/swapfile_temp bs=1M count=16384 status=progress
+    sudo chmod 600 /swapfile_temp
+    sudo mkswap /swapfile_temp >/dev/null
+    sudo swapon /swapfile_temp
+    sudo sysctl -q -w vm.swappiness=100 vm.watermark_scale_factor=125 vm.page-cluster=0
+    TEMP_SWAP_CREATED=true
+    ok "Activated 16GB temporary swap with swappiness=100."
+else
+    ok "Sufficient swap available (${TOTAL_SWAP_KB} kB)."
+fi
+
+export MAKEFLAGS="-j$(nproc)"
+export CARGO_BUILD_JOBS="$(nproc)"
+ok "Configured build jobs to maximum CPU threads: -j$(nproc)"
+
+# ------------------------------------------------------------------------------
+# 3. Base Prerequisites & AUR Helper Detection
+# ------------------------------------------------------------------------------
+log "Ensuring base development packages are up to date..."
+sudo pacman -Syu --needed --noconfirm base-devel git curl wget
+
+AUR_HELPER=""
+if command -v paru >/dev/null 2>&1; then
+    AUR_HELPER="paru"
+elif command -v yay >/dev/null 2>&1; then
+    AUR_HELPER="yay"
+else
+    log "Neither paru nor yay found. Installing paru-bin from AUR..."
+    BUILD_DIR=$(mktemp -d)
+    git clone https://aur.archlinux.org/paru-bin.git "$BUILD_DIR/paru-bin"
+    (cd "$BUILD_DIR/paru-bin" && makepkg -si --noconfirm)
+    rm -rf "$BUILD_DIR"
+    AUR_HELPER="paru"
+    ok "Installed paru successfully."
+fi
+ok "Using AUR helper: $AUR_HELPER"
+
+# ------------------------------------------------------------------------------
+# 4. Native Pacman Packages Installation
+# ------------------------------------------------------------------------------
+log "Installing official native pacman packages..."
+NATIVE_PKGS_FILE="$SCRIPT_DIR/custom/packages/packages-native.txt"
+if [ -f "$NATIVE_PKGS_FILE" ]; then
+    mapfile -t NATIVE_PKGS < <(grep -v -E '^\s*#|^\s*$' "$NATIVE_PKGS_FILE")
+    sudo pacman -S --needed --noconfirm "${NATIVE_PKGS[@]}"
+    ok "Native packages installed successfully."
+else
+    warn "packages-native.txt not found, skipping."
+fi
+
+# ------------------------------------------------------------------------------
+# 5. AUR Packages Installation (Third-Party Apps & Theming)
+# ------------------------------------------------------------------------------
+log "Installing AUR packages (Antigravity, ZapFast, Brave, Chrome, Filee, Craft Suite, Livewall, etc.)..."
+AUR_PKGS_FILE="$SCRIPT_DIR/custom/packages/packages-aur.txt"
+if [ -f "$AUR_PKGS_FILE" ]; then
+    mapfile -t AUR_PKGS < <(grep -v -E '^\s*#|^\s*$' "$AUR_PKGS_FILE")
+    $AUR_HELPER -S --needed --noconfirm "${AUR_PKGS[@]}"
+    ok "AUR packages installed successfully."
+else
+    warn "packages-aur.txt not found, skipping."
+fi
+
+# ------------------------------------------------------------------------------
+# 6. Flatpak Setup & Applications Installation
+# ------------------------------------------------------------------------------
+log "Configuring Flatpak remotes and applications..."
+if command -v flatpak >/dev/null 2>&1; then
+    sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/ || true
+    flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/ || true
+
+    FLATPAK_PKGS_FILE="$SCRIPT_DIR/custom/packages/packages-flatpak.txt"
+    if [ -f "$FLATPAK_PKGS_FILE" ]; then
+        while IFS= read -r line || [ -n "$line" ]; do
+            [[ "$line" =~ ^[[:space:]]*# ]] && continue
+            [[ -z "${line// }" ]] && continue
+            if [[ "$line" =~ ^APP:([^:]+):?(system|user)?$ ]]; then
+                app_id="${BASH_REMATCH[1]}"
+                install_type="${BASH_REMATCH[2]:-system}"
+                log "Installing Flatpak app ($install_type): $app_id..."
+                if [ "$install_type" = "system" ]; then
+                    sudo flatpak install -y flathub "$app_id" || true
+                else
+                    flatpak install --user -y flathub "$app_id" || true
+                fi
+            fi
+        done < "$FLATPAK_PKGS_FILE"
+    fi
+
+    # Deploy Flatpak overrides for fonts & sandbox permissions
+    if [ -d "$SCRIPT_DIR/custom/configs/flatpak-overrides" ]; then
+        log "Deploying Flatpak permissions & font access overrides..."
+        mkdir -p "$HOME/.local/share/flatpak/overrides"
+        cp -f "$SCRIPT_DIR/custom/configs/flatpak-overrides/"* "$HOME/.local/share/flatpak/overrides/"
+        ok "Flatpak overrides deployed."
+    fi
+fi
+
+# ------------------------------------------------------------------------------
+# 7. System-Wide Configurations
+# ------------------------------------------------------------------------------
+log "Deploying system-level configuration files..."
+
+# Sysctl Swap Tuning
+if [ -f "$SCRIPT_DIR/custom/configs/sysctl.d/99-swap-tuning.conf" ]; then
+    sudo cp -f "$SCRIPT_DIR/custom/configs/sysctl.d/99-swap-tuning.conf" /etc/sysctl.d/
+    sudo sysctl --system >/dev/null 2>&1 || true
+    ok "Deployed /etc/sysctl.d/99-swap-tuning.conf."
+fi
+
+# Environment Variables (VA-API Radeon, Firefox Sandbox, Filee Gestures)
+if [ -f "$SCRIPT_DIR/custom/configs/environment/environment" ]; then
+    sudo cp -f "$SCRIPT_DIR/custom/configs/environment/environment" /etc/environment
+    ok "Deployed /etc/environment."
+fi
+
+# Faillock: prevent lockouts
+if [ -f /etc/security/faillock.conf ]; then
+    if grep -q "^# deny = 3" /etc/security/faillock.conf; then
+        sudo sed -i 's/^# deny = 3/deny = 0/' /etc/security/faillock.conf
+    elif ! grep -q "^deny = 0" /etc/security/faillock.conf; then
+        echo "deny = 0" | sudo tee -a /etc/security/faillock.conf >/dev/null
+    fi
+    ok "Configured PAM faillock deny = 0."
+fi
+
+# Makepkg: full CPU threads
+if [ -f /etc/makepkg.conf ]; then
+    if grep -q "^#MAKEFLAGS=" /etc/makepkg.conf; then
+        sudo sed -i 's/^#MAKEFLAGS=.*/MAKEFLAGS="-j$(nproc)"/' /etc/makepkg.conf
+    elif ! grep -q "^MAKEFLAGS=" /etc/makepkg.conf; then
+        echo 'MAKEFLAGS="-j$(nproc)"' | sudo tee -a /etc/makepkg.conf >/dev/null
+    fi
+    ok "Configured /etc/makepkg.conf MAKEFLAGS to all threads."
+fi
+
+# ------------------------------------------------------------------------------
+# 8. Custom Binaries, Scripts & Pacman Hooks
+# ------------------------------------------------------------------------------
+log "Deploying system scripts and pacman maintenance hooks..."
+
+sudo mkdir -p /usr/local/bin /usr/local/share/caelestia-livewall/qml-patches /etc/pacman.d/hooks
+
+# Scripts to /usr/local/bin
+for bin in caelestia-livewall caelestia-livewall-optimizer patch-caelestia-customizations.sh sanitize-gnome-keyring; do
+    if [ -f "$SCRIPT_DIR/custom/bin/$bin" ]; then
+        sudo cp -f "$SCRIPT_DIR/custom/bin/$bin" "/usr/local/bin/$bin"
+        sudo chmod 755 "/usr/local/bin/$bin"
+    fi
+done
+
+# Symlink livewall -> caelestia-livewall
+sudo ln -sf /usr/local/bin/caelestia-livewall /usr/local/bin/livewall
+
+# Pacman hook
+if [ -f "$SCRIPT_DIR/custom/hooks/99-caelestia-customizations.hook" ]; then
+    sudo cp -f "$SCRIPT_DIR/custom/hooks/99-caelestia-customizations.hook" /etc/pacman.d/hooks/
+fi
+
+# QML patches backup in /usr/local/share/caelestia-livewall/qml-patches
+if [ -d "$SCRIPT_DIR/custom/qml-patches" ]; then
+    sudo cp -rf "$SCRIPT_DIR/custom/qml-patches/"* /usr/local/share/caelestia-livewall/qml-patches/
+fi
+ok "System binaries, hook, and QML patch repository installed."
+
+# ------------------------------------------------------------------------------
+# 9. User Scripts & Dotfiles Deployment
+# ------------------------------------------------------------------------------
+log "Deploying user dotfiles and configuration directories..."
+
+mkdir -p "$HOME/.local/bin" \
+         "$HOME/.config/hypr" \
+         "$HOME/.config/caelestia" \
+         "$HOME/.config/Thunar" \
+         "$HOME/.config/fish/functions" \
+         "$HOME/.config/environment.d" \
+         "$HOME/.config/systemd/user/gnome-keyring-daemon.service.d"
+
+# User binaries
+if [ -f "$SCRIPT_DIR/custom/bin/sync-zapfast-theme.py" ]; then
+    cp -f "$SCRIPT_DIR/custom/bin/sync-zapfast-theme.py" "$HOME/.local/bin/"
+    chmod 755 "$HOME/.local/bin/sync-zapfast-theme.py"
+fi
+if [ -f "$SCRIPT_DIR/custom/bin/zapfast" ]; then
+    cp -f "$SCRIPT_DIR/custom/bin/zapfast" "$HOME/.local/bin/"
+    chmod 755 "$HOME/.local/bin/zapfast"
+fi
+
+# Hyprland configs
+if [ -d "$SCRIPT_DIR/custom/configs/hypr" ]; then
+    cp -rf "$SCRIPT_DIR/custom/configs/hypr/"* "$HOME/.config/hypr/"
+fi
+
+# Caelestia configs
+if [ -d "$SCRIPT_DIR/custom/configs/caelestia" ]; then
+    cp -rf "$SCRIPT_DIR/custom/configs/caelestia/"* "$HOME/.config/caelestia/"
+fi
+
+# Thunar configs (file actions & filee converter)
+if [ -d "$SCRIPT_DIR/custom/configs/thunar" ]; then
+    cp -rf "$SCRIPT_DIR/custom/configs/thunar/"* "$HOME/.config/Thunar/"
+fi
+
+# Fish shell configs & update/clean functions
+if [ -d "$SCRIPT_DIR/custom/configs/fish" ]; then
+    cp -f "$SCRIPT_DIR/custom/configs/fish/config.fish" "$HOME/.config/fish/" 2>/dev/null || true
+    if [ -d "$SCRIPT_DIR/custom/configs/fish/functions" ]; then
+        cp -rf "$SCRIPT_DIR/custom/configs/fish/functions/"* "$HOME/.config/fish/functions/"
+    fi
+fi
+
+# Environment.d
+if [ -f "$SCRIPT_DIR/custom/configs/environment/filee.conf" ]; then
+    cp -f "$SCRIPT_DIR/custom/configs/environment/filee.conf" "$HOME/.config/environment.d/"
+fi
+
+# Browser flags (Brave, Chrome, Chromium, Codium)
+if [ -d "$SCRIPT_DIR/custom/configs/browser-flags" ]; then
+    cp -f "$SCRIPT_DIR/custom/configs/browser-flags/"*.conf "$HOME/.config/" 2>/dev/null || true
+fi
+
+# User systemd units
+if [ -f "$SCRIPT_DIR/custom/configs/systemd/filee.service" ]; then
+    cp -f "$SCRIPT_DIR/custom/configs/systemd/filee.service" "$HOME/.config/systemd/user/"
+fi
+if [ -f "$SCRIPT_DIR/custom/configs/systemd/gnome-keyring-daemon.service.d/override.conf" ]; then
+    cp -f "$SCRIPT_DIR/custom/configs/systemd/gnome-keyring-daemon.service.d/override.conf" \
+          "$HOME/.config/systemd/user/gnome-keyring-daemon.service.d/"
+fi
+
+ok "User configurations and dotfiles deployed."
+
+# ------------------------------------------------------------------------------
+# 10. Wallpapers & Livewall Initialization
+# ------------------------------------------------------------------------------
+log "Deploying wallpapers..."
+mkdir -p "$HOME/Pictures/Wallpapers/Animated" "$HOME/Pictures/Wallpapers/Static"
+if [ -d "$SCRIPT_DIR/wallpapers/Animated" ]; then
+    cp -rn "$SCRIPT_DIR/wallpapers/Animated/"* "$HOME/Pictures/Wallpapers/Animated/" 2>/dev/null || true
+fi
+if [ -d "$SCRIPT_DIR/wallpapers/Static" ]; then
+    cp -rn "$SCRIPT_DIR/wallpapers/Static/"* "$HOME/Pictures/Wallpapers/Static/" 2>/dev/null || true
+fi
+
+log "Pregenerating live wallpaper thumbnails..."
+/usr/local/bin/caelestia-livewall pregenerate 2>/dev/null || true
+ok "Wallpapers deployed and thumbnails generated."
+
+# ------------------------------------------------------------------------------
+# 11. Fonts Deployment (Google Sans Flex & System Fonts)
+# ------------------------------------------------------------------------------
+log "Deploying fonts (Google Sans Flex, MS Fonts, Icons)..."
+mkdir -p "$HOME/.local/share/fonts"
+sudo mkdir -p /usr/local/share/fonts
+
+if [ -f "$SCRIPT_DIR/assets/google-sans-flex/GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf" ]; then
+    cp -f "$SCRIPT_DIR/assets/google-sans-flex/GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf" \
+          "$HOME/.local/share/fonts/"
+    sudo cp -f "$SCRIPT_DIR/assets/google-sans-flex/GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf" \
+          /usr/local/share/fonts/
+fi
+
+fc-cache -f >/dev/null 2>&1 || true
+ok "Font cache refreshed."
+
+# ------------------------------------------------------------------------------
+# 12. Build & Install Caelestia Shell from Source
+# ------------------------------------------------------------------------------
+log "Building and installing Caelestia Shell from fork source..."
+cd "$SCRIPT_DIR"
+
+cmake -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+    -DCMAKE_INSTALL_PREFIX=/ \
+    -DVERSION=2.5.0 \
+    -DDISTRIBUTOR="Caelestia-Fork (custom build)"
+
+cmake --build build
+sudo cmake --install build
+ok "Caelestia Shell compiled and installed to system."
+
+# ------------------------------------------------------------------------------
+# 13. System Patches (theme.py, ProtonVPN Keyring, Filee Tray, PAM nodelay)
+# ------------------------------------------------------------------------------
+log "Applying system compatibility patches..."
+sudo /usr/local/bin/patch-caelestia-customizations.sh
+ok "All system compatibility patches applied."
+
+# ------------------------------------------------------------------------------
+# 14. Enable User Systemd Services
+# ------------------------------------------------------------------------------
+log "Enabling user systemd services..."
+systemctl --user daemon-reload || true
+systemctl --user enable filee.service || true
+ok "User services enabled."
+
+# ------------------------------------------------------------------------------
+# 15. Completion Banner
+# ------------------------------------------------------------------------------
+echo -e "\n${GREEN}${BOLD}"
+echo "====================================================================="
+echo "       Installation & Setup Completed Successfully!                  "
+echo "====================================================================="
+echo -e "${RESET}"
+echo -e "Summary of configured features:"
+echo -e " • ${BOLD}Caelestia Shell${RESET}: Custom build with live video wallpaper support"
+echo -e " • ${BOLD}Live Wallpaper Engine${RESET}: mpvpaper hardware-accelerated, thumbnails pregenerated"
+echo -e " • ${BOLD}Third-Party Apps${RESET}: Antigravity, ZapFast, Brave, Chrome, Filee, Craft Suite, Telegram"
+echo -e " • ${BOLD}Performance & Anti-OOM${RESET}: Swappiness 100, full CPU thread build flags"
+echo -e " • ${BOLD}Fonts${RESET}: Google Sans Flex, MS Fonts, JetBrains Mono, Cascadia Code Nerd"
+echo -e " • ${BOLD}Filee${RESET}: Background converter service & radial menu shortcut ready"
+echo -e " • ${BOLD}Wallpapers${RESET}: 10 animated video wallpapers restored to ~/Pictures/Wallpapers/Animated\n"
+echo -e "Tip: You can change live wallpapers anytime with ${CYAN}SUPER + SHIFT + W${RESET} or via Caelestia launcher!\n"
