@@ -20,7 +20,7 @@ Variants {
         name: "background"
         WlrLayershell.exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: contentItem.Config.background.wallpaperEnabled ? WlrLayer.Background : WlrLayer.Bottom
-        color: contentItem.Config.background.wallpaperEnabled ? "black" : "transparent"
+        color: (contentItem.Config.background.wallpaperEnabled || Wallpapers.showPreview) ? "black" : "transparent"
         surfaceFormat.opaque: false
 
         anchors.top: true
@@ -45,7 +45,7 @@ Variants {
                 asynchronous: true
 
                 anchors.fill: parent
-                active: Config.background.wallpaperEnabled
+                active: Config.background.wallpaperEnabled || Wallpapers.showPreview
 
                 sourceComponent: Wallpaper {}
             }

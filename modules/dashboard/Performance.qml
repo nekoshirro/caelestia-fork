@@ -74,7 +74,7 @@ Item {
                     sourceComponent: HeroCard {
                         icon: "memory"
                         label: Tr.tr("CPU")
-                        subLabel: Cpu.name
+                        subLabel: Cpu.name ? Cpu.name.replace(/\s*with Radeon Graphics/i, "").trim() : ""
                         usage: Cpu.percentage
                         temperature: Cpu.temperature
                         accent: Colours.palette.m3primary
@@ -93,7 +93,7 @@ Item {
                     sourceComponent: HeroCard {
                         icon: "desktop_windows"
                         label: Tr.tr("GPU")
-                        subLabel: Gpu.name || (Gpu.detecting ? Tr.tr("Detecting GPU...") : Tr.trCtx("None", "GPU name"))
+                        subLabel: Gpu.name ? Gpu.name.replace(/\s*Laptop GPU/i, "").trim() : (Gpu.detecting ? Tr.tr("Detecting GPU...") : Tr.trCtx("None", "GPU name"))
                         usage: Gpu.percentage
                         temperature: Gpu.temperature
                         accent: Colours.palette.m3secondary

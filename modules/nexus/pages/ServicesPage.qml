@@ -209,7 +209,7 @@ PageBase {
         SelectRow {
             last: true
             label: Tr.tr("GPU")
-            subtext: Gpu.name ? Tr.tr("Monitoring: %1").arg(Gpu.name) : Tr.tr("Override for GPU type")
+            subtext: Gpu.name ? Tr.tr("Monitoring: %1").arg(Gpu.name.replace(/\s*Laptop GPU/i, "").trim()) : Tr.tr("Override for GPU type")
             menuOnTop: true
             menuItems: root.gpuItems
             active: root.gpuItems[GlobalConfig.services.gpuType]

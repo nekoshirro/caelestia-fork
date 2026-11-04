@@ -9,6 +9,7 @@ import qs.services
 import qs.utils
 
 Searcher {
+    Component.onCompleted: Quickshell.execDetached(["caelestia-livewall", "pregenerate"]);
     id: root
 
     readonly property string currentNamePath: `${Paths.state}/wallpaper/path.txt`
@@ -21,6 +22,43 @@ Searcher {
     property string actualCurrent
     property bool previewColourLock
     property bool pendingPreviewClear
+
+    readonly property list<string> validExtensions: [
+        "jpg", "jpeg", "png", "webp", "tif", "tiff", "gif",
+        "mp4", "webm", "mkv", "mov"
+    ]
+
+    function isVideo(path: string): bool {
+        if (!path) return false;
+        const clean = String(path).toLowerCase();
+        return clean.endsWith(".mp4") || clean.endsWith(".webm") || clean.endsWith(".mkv") || clean.endsWith(".mov");
+    }
+
+    function djb2_hash(s: string): string {
+        if (!s) return "0";
+        let h = 5381;
+        for (let i = 0; i < s.length; i++) {
+            h = (((h << 5) + h) + s.charCodeAt(i));
+            h |= 0;
+        }
+        return (h >>> 0).toString(16);
+    }
+
+    function getThumb(path: string): string {
+        return Paths.cache + "/livewall/thumbs/" + djb2_hash(path) + ".jpg";
+    }
+
+    function getDisplayPath(path: string): string {
+        return isVideo(path) ? getThumb(path) : path;
+    }
+
+    function isValidWallpaper(path: string): bool {
+        if (!path) return false;
+        const clean = String(path).toLowerCase();
+        const index = clean.lastIndexOf(".");
+        const ext = index >= 0 ? clean.slice(index + 1) : "";
+        return validExtensions.includes(ext);
+    }
 
     function getCategoryFor(w: FileSystemEntry): string {
         let category = w.parentDir.slice(Paths.wallsdir.length + 1);
@@ -35,11 +73,16 @@ Searcher {
 
     function setWallpaper(path: string): void {
         actualCurrent = path;
-        Quickshell.execDetached(["caelestia", "wallpaper", "-f", path, ...smartArg]);
+        if (isVideo(path)) {
+            Quickshell.execDetached(["caelestia-livewall", "set", path]);
+        } else {
+            Quickshell.execDetached(["caelestia-livewall", "stop"]);
+            Quickshell.execDetached(["caelestia", "wallpaper", "-f", path, ...smartArg]);
+        }
     }
 
     function preview(path: string): void {
-        previewPath = path;
+        previewPath = getDisplayPath(path);
         showPreview = true;
 
         if (Colours.scheme === "dynamic")
@@ -59,7 +102,7 @@ Searcher {
             Colours.showPreview = false;
     }
 
-    list: wallpapers.entries
+    list: wallpapers.entries.filter(w => root.isValidWallpaper(w.path))
     key: "relativePath"
     useFuzzy: GlobalConfig.launcher.useFuzzy.wallpapers
     extraOpts: useFuzzy ? ({}) : ({
@@ -108,7 +151,7 @@ Searcher {
 
         recursive: true
         path: Paths.wallsdir
-        filter: FileSystemModel.Images | FileSystemModel.Videos
+        filter: FileSystemModel.Files
     }
 
     Process {
