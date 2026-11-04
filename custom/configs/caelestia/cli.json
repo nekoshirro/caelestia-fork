@@ -1,0 +1,30 @@
+{
+  "theme": {
+    "postHook": "/home/hafidz/.local/bin/sync-zapfast-theme.py"
+  },
+  "toggles": {
+    "communication": {
+      "whatsapp": {
+        "enable": true,
+        "match": [
+          { "class": "zapfast" },
+          { "class": "whatsapp" }
+        ],
+        "command": ["zapfast"],
+        "move": true
+      }
+    },
+    "music": {
+      "spotify": {
+        "enable": true,
+        "match": [
+          { "class": "Spotify" },
+          { "initial_title": "Spotify" },
+          { "initial_title": "Spotify Free" }
+        ],
+        "command": ["flatpak", "run", "com.spotify.Client"],
+        "move": true
+      }
+    }
+  }
+}

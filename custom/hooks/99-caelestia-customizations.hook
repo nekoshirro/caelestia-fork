@@ -1,0 +1,16 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = caelestia-shell
+Target = caelestia-shell-git
+Target = pam
+Target = caelestia-cli
+Target = caelestia-cli-git
+Target = python-proton-keyring-linux
+Target = filee-bin
+
+[Action]
+Description = Re-applying Caelestia, PAM, and Keyring customizations...
+When = PostTransaction
+Exec = /usr/local/bin/patch-caelestia-customizations.sh

@@ -1,0 +1,37 @@
+# Core Caelestia AUR Dependencies
+caelestia-cli
+quickshell-git
+qt6-m3shapes-git
+ttf-material-symbols-variable
+ttf-rubik-vf
+ttf-cascadia-code-nerd
+
+# Third-Party Applications & Daily Drivers
+antigravity
+zapfast-bin
+brave-bin
+google-chrome
+telegram-desktop-bin
+filee-bin
+artcraft-launcher-git
+ai.storyteller.pdfcraft
+cloudflare-warp-bin
+payload-dumper-go-bin
+
+# Media, Wallpapers & Audio Control
+mpvpaper
+mpv-gallery-view-git
+pwvucontrol
+
+# Theming & Fonts
+caelestia-firefox-theme
+darkly-bin
+neofetch
+papirus-folders
+git-credential-manager-bin
+ttf-aptos
+ttf-google-sans-code-vf
+ttf-ms-fonts
+ttf-tahoma
+ttf-vista-fonts
+ttf-wps-fonts

@@ -1,0 +1,8 @@
+# Flatpak Remotes
+# Format: remote_name url
+REMOTE:flathub https://dl.flathub.org/repo/
+
+# Flatpak Applications
+# Format: app_id [installation: system|user]
+APP:com.spotify.Client:system
+APP:org.gnome.TextEditor:system

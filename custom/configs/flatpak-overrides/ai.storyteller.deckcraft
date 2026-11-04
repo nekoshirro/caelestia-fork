@@ -1,0 +1,2 @@
+[Context]
+filesystems=/usr/share/fonts:ro;~/.local/share/fonts:ro;

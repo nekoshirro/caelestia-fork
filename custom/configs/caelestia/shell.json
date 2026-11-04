@@ -1,0 +1,90 @@
+{
+    "appearance": {
+        "transparency": {
+            "enabled": true
+        }
+    },
+    "bar": {
+        "clock": {
+            "background": true,
+            "showDate": true,
+            "showSeconds": false
+        },
+        "persistent": true,
+        "popouts": {
+            "statusIcons": true
+        },
+        "showOnHover": true,
+        "statusIcons": [
+            {
+                "enabled": true,
+                "id": "lockStatus"
+            },
+            {
+                "enabled": true,
+                "id": "audio"
+            },
+            {
+                "enabled": false,
+                "id": "microphone"
+            },
+            {
+                "enabled": false,
+                "id": "kbLayout"
+            },
+            {
+                "enabled": true,
+                "id": "network"
+            },
+            {
+                "enabled": true,
+                "id": "bluetooth"
+            },
+            {
+                "enabled": true,
+                "id": "battery"
+            }
+        ],
+        "tray": {
+            "background": false,
+            "compact": false,
+            "recolour": true
+        }
+    },
+    "dashboard": {
+        "performance": {
+            "showBattery": true,
+            "showCpu": true,
+            "showGpu": true
+        },
+        "showClockSeconds": false,
+        "showWeather": true
+    },
+    "general": {
+        "idle": {
+            "lockBeforeSleep": true,
+            "timeouts": []
+        }
+    },
+    "launcher": {
+        "useFuzzy": {
+            "actions": false,
+            "apps": false
+        }
+    },
+    "services": {
+        "clockFormat": "TwentyFourHour",
+        "gpuType": "Generic",
+        "sensorUnits": "Celsius",
+        "smartScheme": false,
+        "weatherUnits": "Celsius"
+    },
+    "utilities": {
+        "toasts": {
+            "nowPlaying": false
+        }
+    },
+    "background": {
+        "wallpaperEnabled": false
+    }
+}

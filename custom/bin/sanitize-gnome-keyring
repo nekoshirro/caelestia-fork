@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""
+Sanitizes unencrypted GNOME Keyring (.keyring) files before gnome-keyring-daemon starts.
+Fixes the upstream gnome-keyring + ProtonVPN bug where multiline secrets corrupt the GLib KeyFile format.
+"""
+from pathlib import Path
+
+KEYRING_DIR = Path.home() / ".local/share/keyrings"
+
+def sanitize_file(path: Path):
+    try:
+        raw = path.read_text(encoding="utf-8", errors="surrogateescape")
+    except Exception:
+        return
+
+    lines = raw.splitlines()
+    out = []
+    changed = False
+
+    for line in lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or (stripped.startswith("[") and stripped.endswith("]")) or "=" in line:
+            # Also ensure literal \n sequences inside secret= lines are replaced with __PROTON_NL__
+            if line.startswith("secret=") and "\\n" in line:
+                line = line.replace("\\n", "__PROTON_NL__")
+                changed = True
+            out.append(line)
+        else:
+            # Continuation of a multiline secret= value!
+            if out and out[-1].startswith("secret="):
+                out[-1] = out[-1] + "__PROTON_NL__" + line
+                changed = True
+            else:
+                out.append(line)
+
+    if changed:
+        path.write_text("\n".join(out) + "\n", encoding="utf-8", errors="surrogateescape")
+
+def main():
+    if not KEYRING_DIR.is_dir():
+        return
+    for kr in KEYRING_DIR.glob("*.keyring"):
+        sanitize_file(kr)
+
+if __name__ == "__main__":
+    main()

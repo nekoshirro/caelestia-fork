@@ -1,0 +1,27 @@
+
+<actions>
+<action>
+	<icon>utilities-terminal</icon>
+	<name>Open Terminal Here</name>
+	<submenu></submenu>
+	<unique-id>1710575157271461-1</unique-id>
+	<command>foot -D %f</command>
+	<description>Open the current directory in foot</description>
+	<range></range>
+	<patterns>*</patterns>
+	<startup-notify />
+	<directories />
+</action>
+<action>
+	<icon></icon>
+	<name>Rotate 90° Clockwise</name>
+	<submenu></submenu>
+	<unique-id>1793282628674919-1</unique-id>
+	<command>ffmpeg -i %f -vf "transpose=1" -c:a copy "%n_rotated.mp4"
+</command>
+	<description>Rotate video 90° Clockwise</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<video-files />
+</action>
+<action><icon>document-save-as</icon><name>Convert with Filee</name><unique-id>filee-convert</unique-id><command>'/opt/filee/Filee' --convert %F</command><description>Convert with Filee</description><patterns>*</patterns><audio-files /><image-files /><other-files /><text-files /><video-files /></action></actions>

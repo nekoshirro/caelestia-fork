@@ -1,0 +1,117 @@
+# Base & System Utilities
+base-devel
+curl
+wget
+git
+git-lfs
+jq
+bc
+sudo
+networkmanager
+wpa_supplicant
+bluez
+bluez-utils
+power-profiles-daemon
+polkit-gnome
+gnome-keyring
+seahorse
+python-secretstorage
+ufw
+zram-generator
+trash-cli
+7zip
+unrar
+erofs-utils
+ntfs-3g
+usbutils
+
+# Desktop Environment & Hyprland
+hyprland
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+xdg-user-dirs
+wl-clipboard
+cliphist
+hyprpicker
+ydotool
+xorg-xhost
+fuzzel
+
+# Audio & Media
+pipewire
+pipewire-alsa
+pipewire-audio
+pipewire-jack
+pipewire-pulse
+wireplumber
+libpulse
+gst-plugin-pipewire
+mpv
+ffmpegthumbnailer
+
+# File Management & System Tools
+thunar
+thunar-archive-plugin
+xarchiver
+gvfs-mtp
+bleachbit
+ncdu
+htop
+btop
+radeontop
+libva-utils
+mesa-utils
+vulkan-tools
+
+# Terminal & Shell Utilities
+fish
+foot
+starship
+eza
+bat
+ripgrep
+zoxide
+direnv
+fastfetch
+tmux
+micro
+nano
+
+# Developer Tools & Runtimes
+nodejs
+npm
+python-pip
+lazygit
+cmake
+ninja
+lld
+
+# Caelestia Shell Dependencies
+qt6-base
+qt6-declarative
+qt6-imageformats
+qt6-multimedia
+qt6-multimedia-ffmpeg
+qt6-shadertools
+brightnessctl
+ddcutil
+libcava
+lm_sensors
+aubio
+libqalculate
+swappy
+
+# Fonts & Themes
+papirus-icon-theme
+adw-gtk-theme
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
+ttf-jetbrains-mono-nerd
+
+# Graphics & Hardware Support (General)
+vulkan-radeon
+libva-utils
+
+# Flatpak Engine
+flatpak

@@ -1,0 +1,173 @@
+#!/bin/bash
+set -e
+
+# 1. Performance.qml - Clean CPU & GPU strings
+PERF_FILE="/etc/xdg/quickshell/caelestia/modules/dashboard/Performance.qml"
+if [ -f "$PERF_FILE" ]; then
+    # Clean CPU string if not already patched
+    if grep -q "subLabel: Cpu.name$" "$PERF_FILE"; then
+        sed -i 's/subLabel: Cpu.name$/subLabel: Cpu.name ? Cpu.name.replace(\/\\s*with Radeon Graphics\/i, "").trim() : ""/' "$PERF_FILE"
+    fi
+
+    # Clean GPU string if not already patched
+    if grep -q 'subLabel: Gpu.name || (Gpu.detecting' "$PERF_FILE"; then
+        sed -i 's/subLabel: Gpu.name || (Gpu.detecting ? Tr.tr("Detecting GPU...") : Tr.trCtx("None", "GPU name"))/subLabel: Gpu.name ? Gpu.name.replace(\/\\s*Laptop GPU\/i, "").trim() : (Gpu.detecting ? Tr.tr("Detecting GPU...") : Tr.trCtx("None", "GPU name"))/' "$PERF_FILE"
+    fi
+fi
+
+# 2. ServicesPage.qml - Clean GPU string in settings
+SERVICES_FILE="/etc/xdg/quickshell/caelestia/modules/nexus/pages/ServicesPage.qml"
+if [ -f "$SERVICES_FILE" ]; then
+    if grep -q 'arg(Gpu.name)' "$SERVICES_FILE"; then
+        sed -i 's/arg(Gpu.name)/arg(Gpu.name.replace(\/\\s*Laptop GPU\/i, "").trim())/' "$SERVICES_FILE"
+    fi
+fi
+
+# 3. IdleInhibitor.qml - Default Keep Awake to true
+IDLE_FILE="/etc/xdg/quickshell/caelestia/services/IdleInhibitor.qml"
+if [ -f "$IDLE_FILE" ]; then
+    if grep -q "property bool enabled$" "$IDLE_FILE"; then
+        sed -i 's/property bool enabled$/property bool enabled: true/' "$IDLE_FILE"
+        sed -i 's/property date enabledSince$/property date enabledSince: new Date()/' "$IDLE_FILE"
+    fi
+fi
+
+# 4. pam.d/passwd - Ensure nodelay on lockscreen
+PAM_PASSWD="/etc/xdg/quickshell/caelestia/assets/pam.d/passwd"
+if [ -f "$PAM_PASSWD" ]; then
+    if grep -q "pam_unix.so         nullok$" "$PAM_PASSWD"; then
+        sed -i 's/pam_unix.so         nullok$/pam_unix.so         nullok nodelay/' "$PAM_PASSWD"
+    fi
+fi
+
+# 5. faillock.conf - Ensure deny = 0
+FAILLOCK_CONF="/etc/security/faillock.conf"
+if [ -f "$FAILLOCK_CONF" ]; then
+    if grep -q "^# deny = 3" "$FAILLOCK_CONF"; then
+        sed -i 's/^# deny = 3/deny = 0/' "$FAILLOCK_CONF"
+    elif ! grep -q "^deny = 0" "$FAILLOCK_CONF"; then
+        echo "deny = 0" >> "$FAILLOCK_CONF"
+    fi
+fi
+
+# 6. Caelestia theme.py - Prevent spawning background daemon browsers on scheme set
+THEME_PY="/usr/lib/python3.14/site-packages/caelestia/utils/theme.py"
+if [ -f "$THEME_PY" ]; then
+    if grep -q "refresh-platform-policy" "$THEME_PY" && ! grep -q "proc_map" "$THEME_PY"; then
+        python3 -c '
+with open("/usr/lib/python3.14/site-packages/caelestia/utils/theme.py", "r") as f:
+    text = f.read()
+target = """        subprocess.run(
+            [cmd, "--refresh-platform-policy", "--no-startup-window"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )"""
+replacement = """        # Only refresh policy if the browser is already running,
+        # to avoid spawning a persistent zombie daemon with --no-startup-window!
+        proc_map = {"brave": "brave", "google-chrome-stable": "chrome", "chromium": "chromium"}
+        proc_name = proc_map.get(cmd, cmd)
+        if subprocess.run(["pgrep", "-x", proc_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+            subprocess.run(
+                [cmd, "--refresh-platform-policy", "--no-startup-window"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )"""
+if target in text:
+    with open("/usr/lib/python3.14/site-packages/caelestia/utils/theme.py", "w") as f:
+        f.write(text.replace(target, replacement, 1))
+'
+    fi
+fi
+
+# 7. Caelestia Live Wallpaper QML patches - Restore live wallpaper integration on caelestia-shell upgrades
+LIVEWALL_PATCH_DIR="/usr/local/share/caelestia-livewall/qml-patches"
+if [ -d "$LIVEWALL_PATCH_DIR" ] && [ -d "/etc/xdg/quickshell/caelestia" ]; then
+    cp -f "$LIVEWALL_PATCH_DIR/Wallpapers.qml" /etc/xdg/quickshell/caelestia/services/Wallpapers.qml
+    cp -f "$LIVEWALL_PATCH_DIR/WallpaperItem.qml" /etc/xdg/quickshell/caelestia/modules/launcher/items/WallpaperItem.qml
+    cp -f "$LIVEWALL_PATCH_DIR/ContentList.qml" /etc/xdg/quickshell/caelestia/modules/launcher/ContentList.qml
+    cp -f "$LIVEWALL_PATCH_DIR/WallpaperList.qml" /etc/xdg/quickshell/caelestia/modules/launcher/WallpaperList.qml
+    cp -f "$LIVEWALL_PATCH_DIR/Background.qml" /etc/xdg/quickshell/caelestia/modules/background/Background.qml
+fi
+
+# 8. ProtonVPN Keyring Newline Corruption Fix
+PROTON_KR1="/usr/lib/python3.14/site-packages/proton/keyring_linux/core/keyring_linux.py"
+if [ -f "$PROTON_KR1" ] && ! grep -q "__PROTON_NL__" "$PROTON_KR1"; then
+    python3 -c '
+for p in [
+    "/usr/lib/python3.14/site-packages/proton/keyring_linux/core/keyring_linux.py",
+    "/usr/lib/python3.14/site-packages/proton/keyring_linux/secretservice/secretservice_backend.py"
+]:
+    with open(p, "r") as f:
+        c = f.read()
+    c = c.replace(
+        "        try:\n            return json.loads(stored_data)",
+        "        stored_data = stored_data.replace(\"__PROTON_NL__\", \"\\\\n\").replace(\"\\n\", \"\\\\n\")\n        try:\n            return json.loads(stored_data)",
+        1
+    ).replace(
+        "        json_data = json.dumps(value)",
+        "        json_data = json.dumps(value).replace(\"\\\\n\", \"__PROTON_NL__\").replace(\"\\n\", \"__PROTON_NL__\")"
+    )
+    with open(p, "w") as f:
+        f.write(c)
+'
+fi
+
+# 9. Filee Linux Tray Icon Visibility Support (allow hiding tray icon via showMenuBarIcon=false)
+FILEE_CORE="/opt/filee/Filee.Core.dll"
+if [ -f "$FILEE_CORE" ]; then
+    python3 -c '
+import struct
+data = bytearray(open("/opt/filee/Filee.Core.dll", "rb").read())
+pe_off = struct.unpack_from("<I", data, 0x3c)[0]
+opt_off = pe_off + 24
+magic = struct.unpack_from("<H", data, opt_off)[0]
+dd_off = opt_off + (112 if magic == 0x20b else 96)
+cli_rva = struct.unpack_from("<I", data, dd_off + 14*8)[0]
+num_sections = struct.unpack_from("<H", data, pe_off + 6)[0]
+opt_size = struct.unpack_from("<H", data, pe_off + 20)[0]
+sec_off = pe_off + 24 + opt_size
+sections = [struct.unpack_from("<IIII", data, sec_off + i*40 + 8) for i in range(num_sections)]
+def rva_to_off(rva):
+    for vsize, vrva, rsize, roff in sections:
+        if vrva <= rva < vrva + max(vsize, rsize): return roff + (rva - vrva)
+cli_off = rva_to_off(cli_rva)
+meta_rva = struct.unpack_from("<I", data, cli_off + 8)[0]
+meta_off = rva_to_off(meta_rva)
+ver_len = struct.unpack_from("<I", data, meta_off + 12)[0]
+pos = meta_off + 16 + ver_len
+num_streams = struct.unpack_from("<H", data, pos + 2)[0]
+pos += 4
+streams = {}
+for _ in range(num_streams):
+    s_off, s_size = struct.unpack_from("<II", data, pos); pos += 8; s_name = b""
+    while data[pos] != 0: s_name += bytes([data[pos]]); pos += 1
+    pos += 1
+    while (pos - meta_off) % 4 != 0: pos += 1
+    streams[s_name.decode()] = (meta_off + s_off, s_size)
+str_off, _ = streams["#Strings"]
+tilde_off, _ = streams["#~"]
+_, _, _, heap_sizes, _, valid_mask, _ = struct.unpack_from("<IBBBBQQ", data, tilde_off)
+str_sz = 4 if (heap_sizes & 1) else 2; guid_sz = 4 if (heap_sizes & 2) else 2; blob_sz = 4 if (heap_sizes & 4) else 2
+t_pos = tilde_off + 24; rc = {}
+for i in range(64):
+    rc[i] = struct.unpack_from("<I", data, t_pos)[0] if ((valid_mask >> i) & 1) else 0
+    if (valid_mask >> i) & 1: t_pos += 4
+def cs(ts, b): return 4 if max(rc[t] for t in ts) >= (1 << (16 - b)) else 2
+def ts(t): return 4 if rc[t] >= 65536 else 2
+rs = {0: 2+str_sz+3*guid_sz, 1: cs([0,26,35,1],2)+2*str_sz, 2: 4+2*str_sz+cs([2,1,27],2)+ts(4)+ts(6), 3: ts(4), 4: 2+str_sz+blob_sz, 5: ts(6)}
+for t in range(6): t_pos += rc[t] * rs[t]
+msz = 8 + str_sz + blob_sz + ts(8); changed = False
+for r in range(rc[6]):
+    r_off = t_pos + r * msz
+    rva = struct.unpack_from("<I", data, r_off)[0]
+    n_idx = struct.unpack_from("<I" if str_sz == 4 else "<H", data, r_off + 8)[0]
+    name = data[str_off + n_idx : data.find(b"\x00", str_off + n_idx)].decode("utf-8", "ignore")
+    if name in ("get_SupportsDockVisibility", "TrySetShowInDock") and rva:
+        bo = rva_to_off(rva)
+        if data[bo:bo+3] == b"\x0a\x16\x2a":
+            data[bo+1] = 0x17; changed = True
+if changed: open("/opt/filee/Filee.Core.dll", "wb").write(data)
+'
+fi
+
+exit 0

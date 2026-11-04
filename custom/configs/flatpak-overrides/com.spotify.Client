@@ -1,0 +1,11 @@
+[Context]
+filesystems=!xdg-run/dconf;
+sockets=wayland;
+unset-environment=QTWEBENGINE_CHROMIUM_FLAGS;
+
+[Session Bus Policy]
+org.freedesktop.Notifications=none
+
+[Environment]
+QTWEBENGINE_CHROMIUM_FLAGS=
+ELECTRON_OZONE_PLATFORM_HINT=wayland

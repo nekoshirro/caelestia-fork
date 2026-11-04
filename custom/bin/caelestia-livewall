@@ -1,0 +1,335 @@
+#!/usr/bin/env python3
+"""
+caelestia-livewall: High-performance, zero-lag live wallpaper engine for Caelestia / Hyprland.
+Uses mpvpaper (libmpv with GPU hardware decoding) + Caelestia Material You theming.
+"""
+
+import sys
+import os
+import time
+import json
+import random
+import subprocess
+from pathlib import Path
+
+WALL_DIR = Path.home() / "Pictures/Wallpapers/Animated"
+STATIC_WALL_DIR = Path.home() / "Pictures/Wallpapers"
+CACHE_DIR = Path.home() / ".cache/caelestia/livewall"
+THUMB_DIR = CACHE_DIR / "thumbs"
+STATE_DIR = Path.home() / ".local/state/caelestia-livewall"
+CURRENT_FILE = STATE_DIR / "current.json"
+LAST_STATIC_FILE = STATE_DIR / "last_static.txt"
+SHELL_JSON = Path.home() / ".config/caelestia/shell.json"
+
+VIDEO_EXTS = {".mp4", ".webm", ".mkv", ".mov"}
+
+
+def ensure_dirs():
+    THUMB_DIR.mkdir(parents=True, exist_ok=True)
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def djb2_hash(s: str) -> str:
+    h = 5381
+    for c in s:
+        h = (((h << 5) + h) + ord(c)) & 0xFFFFFFFF
+    return f"{h:x}"
+
+
+def get_thumbnail(video_path: Path) -> Path:
+    ensure_dirs()
+    path_str = str(video_path.resolve())
+    h = djb2_hash(path_str)
+    thumb_path = THUMB_DIR / f"{h}.jpg"
+
+    if thumb_path.exists() and thumb_path.stat().st_mtime >= video_path.stat().st_mtime:
+        return thumb_path
+
+    # Use ffmpegthumbnailer (high performance)
+    cmd = ["ffmpegthumbnailer", "-i", str(video_path), "-o", str(thumb_path), "-s", "1920", "-t", "1"]
+    res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if res.returncode == 0 and thumb_path.exists():
+        return thumb_path
+
+    # Fallback to ffmpeg
+    cmd_fallback = [
+        "ffmpeg", "-y", "-ss", "00:00:01", "-i", str(video_path),
+        "-vframes", "1", "-q:v", "2", str(thumb_path)
+    ]
+    subprocess.run(cmd_fallback, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return thumb_path
+
+
+def get_smart_args() -> list[str]:
+    try:
+        if SHELL_JSON.exists():
+            cfg = json.loads(SHELL_JSON.read_text())
+            if cfg.get("services", {}).get("smartScheme", False):
+                return []
+    except Exception:
+        pass
+    return ["--no-smart"]
+
+
+def set_shell_wallpaper_enabled(enabled: bool):
+    try:
+        if SHELL_JSON.exists():
+            with open(SHELL_JSON, "r") as f:
+                cfg = json.load(f)
+        else:
+            cfg = {}
+
+        if cfg.get("background", {}).get("wallpaperEnabled") != enabled:
+            cfg.setdefault("background", {})["wallpaperEnabled"] = enabled
+            with open(SHELL_JSON, "w") as f:
+                json.dump(cfg, f, indent=4)
+    except Exception as e:
+        print(f"Warning: could not update shell.json: {e}", file=sys.stderr)
+
+
+def get_current_static_wall() -> str:
+    path_file = Path.home() / ".local/state/caelestia/wallpaper/path.txt"
+    if path_file.exists():
+        try:
+            p = path_file.read_text().strip()
+            if p and Path(p).exists() and str(THUMB_DIR) not in p:
+                return p
+        except Exception:
+            pass
+    return ""
+
+
+def set_live_wallpaper(video_path: Path, quiet: bool = False):
+    ensure_dirs()
+    video_path = video_path.resolve()
+    if not video_path.is_file():
+        print(f"Error: file not found: {video_path}", file=sys.stderr)
+        return False
+
+    # Save last static wallpaper before switching if not in livewall mode
+    if not CURRENT_FILE.exists():
+        current_static = get_current_static_wall()
+        if current_static:
+            LAST_STATIC_FILE.write_text(current_static)
+
+    # 1. Generate/extract frame thumbnail
+    thumb = get_thumbnail(video_path)
+
+    # 2. Extract colors & update theme in Caelestia
+    if thumb.exists():
+        subprocess.run(
+            ["caelestia", "wallpaper", "-f", str(thumb), *get_smart_args()],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+    # 3. Make Caelestia background transparent so mpvpaper shows through
+    set_shell_wallpaper_enabled(False)
+
+    # 4. Terminate existing mpvpaper
+    subprocess.run(["killall", "-9", "mpvpaper"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(0.1)
+
+    # 5. Launch mpvpaper with hardware acceleration & auto-pause (Full Native 120 FPS)
+    mpv_opts = (
+        "no-audio loop=inf hwdec=vaapi profile=fast vo=gpu "
+        "scale=bilinear cscale=bilinear dscale=bilinear "
+        "dither-depth=no correct-downscaling=no linear-downscaling=no "
+        "--config=no"
+    )
+    mpv_cmd = [
+        "mpvpaper", "-f", "-p", "-a", "MAX",
+        "-o", mpv_opts,
+        "*", str(video_path)
+    ]
+    subprocess.Popen(mpv_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+    # 6. Save state
+    state = {
+        "video": str(video_path),
+        "thumb": str(thumb),
+        "title": video_path.stem
+    }
+    CURRENT_FILE.write_text(json.dumps(state, indent=2))
+
+    # Notification disabled per user request
+    pass
+    return True
+
+
+def stop_live_wallpaper(quiet: bool = False):
+    ensure_dirs()
+    # 1. Kill mpvpaper
+    subprocess.run(["killall", "-9", "mpvpaper"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    # 2. Re-enable Caelestia's background
+    set_shell_wallpaper_enabled(True)
+
+    # 3. Restore static wallpaper
+    restored = False
+    if LAST_STATIC_FILE.exists():
+        try:
+            static_wall = LAST_STATIC_FILE.read_text().strip()
+            if static_wall and Path(static_wall).is_file():
+                subprocess.run(
+                    ["caelestia", "wallpaper", "-f", static_wall, *get_smart_args()],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                restored = True
+        except Exception:
+            pass
+
+    if not restored:
+        for ext in (".jpg", ".jpeg", ".png", ".webp"):
+            candidates = list(STATIC_WALL_DIR.glob(f"*{ext}"))
+            if candidates:
+                subprocess.run(["caelestia", "wallpaper", "-f", str(candidates[0]), *get_smart_args()], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                break
+
+    if CURRENT_FILE.exists():
+        CURRENT_FILE.unlink(missing_ok=True)
+
+    # Notification disabled per user request
+    pass
+
+
+def restore_live_wallpaper():
+    if CURRENT_FILE.exists():
+        try:
+            data = json.loads(CURRENT_FILE.read_text())
+            v = Path(data.get("video", ""))
+            if v.is_file():
+                set_live_wallpaper(v, quiet=True)
+                return
+        except Exception:
+            pass
+    set_shell_wallpaper_enabled(True)
+
+
+def list_videos():
+    if not WALL_DIR.is_dir():
+        return []
+
+    videos = []
+    for ext in VIDEO_EXTS:
+        videos.extend(WALL_DIR.rglob(f"*{ext}"))
+
+    items = []
+    for v in sorted(videos, key=lambda p: str(p).lower()):
+        try:
+            rel = v.relative_to(WALL_DIR)
+            parts = rel.parts
+            if len(parts) > 1:
+                category = parts[0].replace("_", " ").title()
+                label = f"[{category}] {v.stem}"
+            else:
+                label = v.stem
+        except Exception:
+            label = v.stem
+
+        label = label.replace(".1920x1080", "").replace("-moewalls-com", "")
+        items.append((label, v))
+    return items
+
+
+def pregenerate_all_thumbs():
+    videos = list_videos()
+    for _, path in videos:
+        get_thumbnail(path)
+
+
+def random_wallpaper():
+    videos = list_videos()
+    if not videos:
+        print("Error: Animated folder is empty.", file=sys.stderr)
+        return
+    _, target = random.choice(videos)
+    set_live_wallpaper(target)
+
+
+def show_menu():
+    videos = list_videos()
+    if not videos:
+        subprocess.run(["notify-send", "Live Wallpaper", "Animated wallpapers folder is empty!", "-i", "dialog-warning"])
+        return
+
+    menu_lines = [
+        "🎲 [ Random Live Wallpaper ]",
+        "⏹ [ Stop Live Wallpaper (Revert to Static) ]"
+    ]
+    mapping = {}
+    for label, path in videos:
+        entry = f"🎬 {label}"
+        menu_lines.append(entry)
+        mapping[entry] = path
+
+    input_data = "\n".join(menu_lines).encode("utf-8")
+
+    fuzzel_cmd = [
+        "fuzzel", "--dmenu",
+        "--prompt=🎬 Live Wallpaper: ",
+        "--placeholder=Search animated wallpaper...",
+        "-l", "15",
+        "-w", "65"
+    ]
+    try:
+        p = subprocess.Popen(fuzzel_cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        out, _ = p.communicate(input=input_data)
+        choice = out.decode("utf-8").strip()
+    except Exception as e:
+        print(f"Error running fuzzel: {e}", file=sys.stderr)
+        return
+
+    if not choice:
+        return
+
+    if "Stop Live Wallpaper" in choice:
+        stop_live_wallpaper()
+    elif "Random Live Wallpaper" in choice:
+        random_wallpaper()
+    elif choice in mapping:
+        set_live_wallpaper(mapping[choice])
+
+
+def status():
+    is_running = subprocess.run(["pgrep", "mpvpaper"], stdout=subprocess.DEVNULL).returncode == 0
+    if is_running and CURRENT_FILE.exists():
+        data = json.loads(CURRENT_FILE.read_text())
+        print(f"Active: {data.get('video')}")
+    else:
+        print("Inactive (Static wallpaper mode)")
+
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: caelestia-livewall [set <file>|stop|restore|random|menu|pregenerate|status|optimize [dir]]")
+        sys.exit(1)
+
+    cmd = sys.argv[1].lower()
+    if cmd == "set" and len(sys.argv) >= 3:
+        target = Path(sys.argv[2])
+        set_live_wallpaper(target)
+    elif cmd == "stop":
+        stop_live_wallpaper()
+    elif cmd == "restore":
+        restore_live_wallpaper()
+    elif cmd == "random":
+        random_wallpaper()
+    elif cmd == "menu":
+        show_menu()
+    elif cmd == "pregenerate":
+        pregenerate_all_thumbs()
+        print("All thumbnails pre-generated successfully.")
+    elif cmd == "status":
+        status()
+    elif cmd == "optimize":
+        folder = sys.argv[2] if len(sys.argv) >= 3 else str(WALL_DIR)
+        subprocess.run(["/usr/local/bin/caelestia-livewall-optimizer", folder])
+    else:
+        print(f"Unknown command: {cmd}")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
