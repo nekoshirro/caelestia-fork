@@ -90,8 +90,9 @@ ok "Configured build jobs to maximum CPU threads: -j$(nproc)"
 # ------------------------------------------------------------------------------
 # 3. Base Prerequisites & AUR Helper Detection
 # ------------------------------------------------------------------------------
-log "Ensuring base development packages are up to date..."
-sudo pacman -Syu --needed --noconfirm base-devel git curl wget
+log "Updating pacman keyring and installing base build prerequisites..."
+sudo pacman -Sy --needed --noconfirm archlinux-keyring
+sudo pacman -S --needed --noconfirm base-devel git curl wget
 
 AUR_HELPER=""
 if command -v paru >/dev/null 2>&1; then
@@ -99,13 +100,32 @@ if command -v paru >/dev/null 2>&1; then
 elif command -v yay >/dev/null 2>&1; then
     AUR_HELPER="yay"
 else
-    log "Neither paru nor yay found. Installing paru-bin from AUR..."
+    log "Neither paru nor yay found. Attempting to bootstrap paru-bin from AUR..."
     BUILD_DIR=$(mktemp -d)
-    git clone https://aur.archlinux.org/paru-bin.git "$BUILD_DIR/paru-bin"
-    (cd "$BUILD_DIR/paru-bin" && makepkg -si --noconfirm)
+    if git clone https://aur.archlinux.org/paru-bin.git "$BUILD_DIR/paru-bin"; then
+        if (cd "$BUILD_DIR/paru-bin" && makepkg -si --noconfirm); then
+            AUR_HELPER="paru"
+            ok "Installed paru successfully."
+        fi
+    fi
     rm -rf "$BUILD_DIR"
-    AUR_HELPER="paru"
-    ok "Installed paru successfully."
+
+    # Fallback to yay-bin if paru-bin fails
+    if [ -z "$AUR_HELPER" ]; then
+        log "paru-bin bootstrap failed. Attempting yay-bin as fallback..."
+        BUILD_DIR=$(mktemp -d)
+        if git clone https://aur.archlinux.org/yay-bin.git "$BUILD_DIR/yay-bin"; then
+            if (cd "$BUILD_DIR/yay-bin" && makepkg -si --noconfirm); then
+                AUR_HELPER="yay"
+                ok "Installed yay successfully."
+            fi
+        fi
+        rm -rf "$BUILD_DIR"
+    fi
+
+    if [ -z "$AUR_HELPER" ]; then
+        err "Failed to install an AUR helper (paru/yay). Please check internet connection."
+    fi
 fi
 ok "Using AUR helper: $AUR_HELPER"
 
@@ -125,12 +145,24 @@ fi
 # ------------------------------------------------------------------------------
 # 5. AUR Packages Installation (Third-Party Apps & Theming)
 # ------------------------------------------------------------------------------
-log "Installing AUR packages (Antigravity, ZapFast, Brave, Chrome, Filee, Craft Suite, Livewall, etc.)..."
+log "Installing AUR packages (Caelestia dependencies, Antigravity, ZapFast, Brave, Chrome, Filee, etc.)..."
 AUR_PKGS_FILE="$SCRIPT_DIR/custom/packages/packages-aur.txt"
 if [ -f "$AUR_PKGS_FILE" ]; then
     mapfile -t AUR_PKGS < <(grep -v -E '^\s*#|^\s*$' "$AUR_PKGS_FILE")
-    $AUR_HELPER -S --needed --noconfirm "${AUR_PKGS[@]}"
-    ok "AUR packages installed successfully."
+    
+    # Try batch installation first for speed
+    if ! $AUR_HELPER -S --needed --noconfirm "${AUR_PKGS[@]}"; then
+        warn "Batch installation encountered errors. Retrying packages individually with resilient fallback..."
+        for pkg in "${AUR_PKGS[@]}"; do
+            if ! pacman -Qi "$pkg" >/dev/null 2>&1; then
+                log "Installing: $pkg..."
+                if ! $AUR_HELPER -S --needed --noconfirm "$pkg"; then
+                    warn "Warning: Failed to install $pkg from AUR. Continuing installation..."
+                fi
+            fi
+        done
+    fi
+    ok "AUR packages processing completed."
 else
     warn "packages-aur.txt not found, skipping."
 fi
@@ -234,6 +266,18 @@ fi
 # QML patches backup in /usr/local/share/caelestia-livewall/qml-patches
 if [ -d "$SCRIPT_DIR/custom/qml-patches" ]; then
     sudo cp -rf "$SCRIPT_DIR/custom/qml-patches/"* /usr/local/share/caelestia-livewall/qml-patches/
+fi
+
+# CaelestiaFox native messaging host (Firefox theme integration)
+if [ -d "$SCRIPT_DIR/custom/firefox" ]; then
+    sudo mkdir -p /usr/lib/caelestia /usr/lib/mozilla/native-messaging-hosts
+    if [ -f "$SCRIPT_DIR/custom/firefox/caelestiafox" ]; then
+        sudo cp -f "$SCRIPT_DIR/custom/firefox/caelestiafox" /usr/lib/caelestia/caelestiafox
+        sudo chmod 755 /usr/lib/caelestia/caelestiafox
+    fi
+    if [ -f "$SCRIPT_DIR/custom/firefox/caelestiafox.json" ]; then
+        sudo cp -f "$SCRIPT_DIR/custom/firefox/caelestiafox.json" /usr/lib/mozilla/native-messaging-hosts/caelestiafox.json
+    fi
 fi
 ok "System binaries, hook, and QML patch repository installed."
 

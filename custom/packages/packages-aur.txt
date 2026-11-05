@@ -2,6 +2,7 @@
 caelestia-cli
 quickshell-git
 qt6-m3shapes-git
+libcava
 ttf-material-symbols-variable
 ttf-rubik-vf
 ttf-cascadia-code-nerd
@@ -14,7 +15,6 @@ google-chrome
 telegram-desktop-bin
 filee-bin
 artcraft-launcher-git
-ai.storyteller.pdfcraft
 cloudflare-warp-bin
 payload-dumper-go-bin
 
@@ -24,7 +24,6 @@ mpv-gallery-view-git
 pwvucontrol
 
 # Theming & Fonts
-caelestia-firefox-theme
 darkly-bin
 neofetch
 papirus-folders

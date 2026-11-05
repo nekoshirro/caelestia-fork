@@ -97,7 +97,6 @@ qt6-multimedia-ffmpeg
 qt6-shadertools
 brightnessctl
 ddcutil
-libcava
 lm_sensors
 aubio
 libqalculate
