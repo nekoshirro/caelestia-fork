@@ -248,7 +248,7 @@ log "Deploying system scripts and pacman maintenance hooks..."
 sudo mkdir -p /usr/local/bin /usr/local/share/caelestia-livewall/qml-patches /etc/pacman.d/hooks
 
 # Scripts to /usr/local/bin
-for bin in caelestia-livewall caelestia-livewall-optimizer patch-caelestia-customizations.sh sanitize-gnome-keyring; do
+for bin in caelestia-livewall caelestia-livewall-optimizer patch-caelestia-customizations.sh sanitize-gnome-keyring configure-browser-defaults.py; do
     if [ -f "$SCRIPT_DIR/custom/bin/$bin" ]; then
         sudo cp -f "$SCRIPT_DIR/custom/bin/$bin" "/usr/local/bin/$bin"
         sudo chmod 755 "/usr/local/bin/$bin"
@@ -261,6 +261,14 @@ sudo ln -sf /usr/local/bin/caelestia-livewall /usr/local/bin/livewall
 # Pacman hook
 if [ -f "$SCRIPT_DIR/custom/hooks/99-caelestia-customizations.hook" ]; then
     sudo cp -f "$SCRIPT_DIR/custom/hooks/99-caelestia-customizations.hook" /etc/pacman.d/hooks/
+fi
+
+# Browser policies (disable background mode across all profiles)
+if [ -d "$SCRIPT_DIR/custom/configs/policies/managed" ]; then
+    sudo mkdir -p /etc/brave/policies/managed /etc/chromium/policies/managed /etc/opt/chrome/policies/managed
+    sudo cp -f "$SCRIPT_DIR/custom/configs/policies/managed/"*.json /etc/brave/policies/managed/ 2>/dev/null || true
+    sudo cp -f "$SCRIPT_DIR/custom/configs/policies/managed/"*.json /etc/chromium/policies/managed/ 2>/dev/null || true
+    sudo cp -f "$SCRIPT_DIR/custom/configs/policies/managed/"*.json /etc/opt/chrome/policies/managed/ 2>/dev/null || true
 fi
 
 # QML patches backup in /usr/local/share/caelestia-livewall/qml-patches
@@ -335,6 +343,12 @@ fi
 # Browser flags (Brave, Chrome, Chromium, Codium)
 if [ -d "$SCRIPT_DIR/custom/configs/browser-flags" ]; then
     cp -f "$SCRIPT_DIR/custom/configs/browser-flags/"*.conf "$HOME/.config/" 2>/dev/null || true
+fi
+
+# Browser user defaults (disable background apps, clear browsing data on exit)
+log "Configuring browser defaults for user (Brave, Chrome, Chromium)..."
+if [ -f "$SCRIPT_DIR/custom/bin/configure-browser-defaults.py" ]; then
+    python3 "$SCRIPT_DIR/custom/bin/configure-browser-defaults.py"
 fi
 
 # User systemd units

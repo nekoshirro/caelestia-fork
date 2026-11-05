@@ -9,6 +9,9 @@ Target = caelestia-cli
 Target = caelestia-cli-git
 Target = python-proton-keyring-linux
 Target = filee-bin
+Target = brave-bin
+Target = google-chrome
+Target = chromium
 
 [Action]
 Description = Re-applying Caelestia, PAM, and Keyring customizations...

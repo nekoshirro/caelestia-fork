@@ -170,4 +170,18 @@ if changed: open("/opt/filee/Filee.Core.dll", "wb").write(data)
 '
 fi
 
+# 10. Browser Policies & Defaults (Brave, Chrome, Chromium)
+for p in /etc/brave/policies/managed /etc/chromium/policies/managed /etc/opt/chrome/policies/managed; do
+    mkdir -p "$p"
+    cat << 'EOF' > "$p/default_settings.json"
+{
+  "BackgroundModeEnabled": false
+}
+EOF
+done
+
+if [ -f "/usr/local/bin/configure-browser-defaults.py" ]; then
+    /usr/local/bin/configure-browser-defaults.py --all-users 2>/dev/null || true
+fi
+
 exit 0
