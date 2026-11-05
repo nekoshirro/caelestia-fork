@@ -36,6 +36,8 @@ hyprpicker
 ydotool
 xorg-xhost
 fuzzel
+gammastep
+geoclue
 
 # Audio & Media
 pipewire
