@@ -76,7 +76,7 @@
         "clockFormat": "TwentyFourHour",
         "gpuType": "Generic",
         "sensorUnits": "Celsius",
-        "smartScheme": false,
+        "smartScheme": true,
         "weatherUnits": "Celsius"
     },
     "utilities": {

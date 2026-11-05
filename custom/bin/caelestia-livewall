@@ -99,7 +99,7 @@ def get_current_static_wall() -> str:
     return ""
 
 
-def set_live_wallpaper(video_path: Path, quiet: bool = False):
+def set_live_wallpaper(video_path: Path, quiet: bool = False, is_restore: bool = False):
     ensure_dirs()
     video_path = video_path.resolve()
     if not video_path.is_file():
@@ -116,7 +116,9 @@ def set_live_wallpaper(video_path: Path, quiet: bool = False):
     thumb = get_thumbnail(video_path)
 
     # 2. Extract colors & update theme in Caelestia
-    if thumb.exists():
+    scheme_file = Path.home() / ".local/state/caelestia/scheme.json"
+    should_update_scheme = not is_restore or not scheme_file.exists()
+    if should_update_scheme and thumb.exists():
         subprocess.run(
             ["caelestia", "wallpaper", "-f", str(thumb), *get_smart_args()],
             stdout=subprocess.DEVNULL,
@@ -200,7 +202,7 @@ def restore_live_wallpaper():
             data = json.loads(CURRENT_FILE.read_text())
             v = Path(data.get("video", ""))
             if v.is_file():
-                set_live_wallpaper(v, quiet=True)
+                set_live_wallpaper(v, quiet=True, is_restore=True)
                 return
         except Exception:
             pass
