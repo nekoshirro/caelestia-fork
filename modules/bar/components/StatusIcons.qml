@@ -37,6 +37,8 @@ StyledRect {
     function collapsed(entry: var): bool {
         if (entry.id === "lockStatus")
             return !Hypr.capsLock && !Hypr.numLock;
+        if (entry.id === "hotspot")
+            return !Hotspot.active;
         return false;
     }
 
@@ -61,7 +63,18 @@ StyledRect {
             model: ScriptModel {
                 id: model
 
-                values: root.Config.bar.statusIcons.values.filter(e => e.enabled)
+                values: {
+                    const base = root.Config.bar.statusIcons.values.filter(e => e.enabled);
+                    if (base.some(e => e.id === "hotspot"))
+                        return base;
+                    const res = [...base];
+                    const netIdx = res.findIndex(e => e.id === "network");
+                    if (netIdx !== -1)
+                        res.splice(netIdx + 1, 0, { id: "hotspot", enabled: true });
+                    else
+                        res.push({ id: "hotspot", enabled: true });
+                    return res;
+                }
             }
 
             DelegateChooser {
@@ -123,6 +136,51 @@ StyledRect {
                             animate: true
                             text: Nmcli.activeEthernet ? "cable" : Nmcli.active ? Icons.getNetworkIcon(Nmcli.active.strength ?? 0) : "wifi_off"
                             color: root.colour
+                        }
+                    }
+                }
+                DelegateChoice {
+                    roleValue: "hotspot"
+                    delegate: EntryWrapper {
+                        margin: Tokens.spacing.extraSmall / 2
+                        name: "network"
+
+                        Item {
+                            implicitWidth: hotspotIcon.implicitWidth
+                            implicitHeight: Math.round(Hotspot.active ? hotspotIcon.implicitHeight : 0)
+
+                            Behavior on implicitHeight {
+                                Anim {
+                                    type: Anim.SlowEffects
+                                }
+                            }
+
+                            MaterialIcon {
+                                id: hotspotIcon
+
+                                anchors.centerIn: parent
+
+                                scale: Hotspot.active ? 1 : 0.5
+                                opacity: Hotspot.active ? 1 : 0
+
+                                Behavior on scale {
+                                    Anim {
+                                        type: Anim.SlowEffects
+                                    }
+                                }
+
+                                Behavior on opacity {
+                                    Anim {
+                                        type: Anim.SlowEffects
+                                    }
+                                }
+
+                                animate: true
+                                text: "wifi_tethering"
+                                color: Colours.palette.m3primary
+                                fontStyle: Tokens.font.icon.medium
+                                fill: 1
+                            }
                         }
                     }
                 }

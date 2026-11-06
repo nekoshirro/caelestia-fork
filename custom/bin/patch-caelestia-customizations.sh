@@ -367,4 +367,20 @@ if [ -f "/etc/xdg/quickshell/caelestia/shell.qml" ] && ! grep -q "Hotspot;" "/et
     sed -i '/Weather.reload();/a \        Hotspot;' "/etc/xdg/quickshell/caelestia/shell.qml"
 fi
 
+# 14. Hotspot status bar icon & network popout integration
+STATUS_ICONS_QML="/etc/xdg/quickshell/caelestia/modules/bar/components/StatusIcons.qml"
+if [ -f "$STATUS_ICONS_QML" ] && ! grep -q 'roleValue: "hotspot"' "$STATUS_ICONS_QML"; then
+    cp -f /home/hafidz/Projects/caelestia-fork/modules/bar/components/StatusIcons.qml "$STATUS_ICONS_QML"
+fi
+
+NETWORK_POPOUT_QML="/etc/xdg/quickshell/caelestia/modules/bar/popouts/Network.qml"
+if [ -f "$NETWORK_POPOUT_QML" ] && ! grep -q 'Hotspot.active' "$NETWORK_POPOUT_QML"; then
+    cp -f /home/hafidz/Projects/caelestia-fork/modules/bar/popouts/Network.qml "$NETWORK_POPOUT_QML"
+fi
+
+BAR_STATUS_ICONS_QML="/etc/xdg/quickshell/caelestia/modules/nexus/pages/panels/taskbar/BarStatusIcons.qml"
+if [ -f "$BAR_STATUS_ICONS_QML" ] && ! grep -q 'hotspot: Tr.tr("Hotspot")' "$BAR_STATUS_ICONS_QML"; then
+    cp -f /home/hafidz/Projects/caelestia-fork/modules/nexus/pages/panels/taskbar/BarStatusIcons.qml "$BAR_STATUS_ICONS_QML"
+fi
+
 exit 0

@@ -33,6 +33,49 @@ ColumnLayout {
         font: Tokens.font.body.builders.medium.weight(Font.Medium).build()
     }
 
+    // Hotspot status banner
+    Rectangle {
+        visible: root.view === "wireless" && Hotspot.active
+        Layout.fillWidth: true
+        Layout.preferredHeight: visible ? implicitHeight : 0
+        color: Colours.tPalette.m3primaryContainer
+        radius: Tokens.rounding.medium
+        implicitHeight: hotspotRow.implicitHeight + Tokens.padding.small * 2
+
+        RowLayout {
+            id: hotspotRow
+
+            anchors.fill: parent
+            anchors.margins: Tokens.padding.small
+            spacing: Tokens.spacing.small
+
+            MaterialIcon {
+                text: "wifi_tethering"
+                color: Colours.palette.m3onPrimaryContainer
+                fontStyle: Tokens.font.icon.small
+                fill: 1
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+
+                StyledText {
+                    text: Tr.tr("Hotspot active")
+                    color: Colours.palette.m3onPrimaryContainer
+                    font: Tokens.font.body.builders.small.weight(Font.Medium).build()
+                }
+
+                StyledText {
+                    text: Hotspot.ssid
+                    color: Colours.palette.m3onPrimaryContainer
+                    font: Tokens.font.body.extraSmall
+                    elide: Text.ElideRight
+                }
+            }
+        }
+    }
+
     Toggle {
         visible: root.view === "wireless"
         Layout.preferredHeight: visible ? implicitHeight : 0
