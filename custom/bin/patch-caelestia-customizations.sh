@@ -422,7 +422,7 @@ if [ -n "$REPO_SRC" ]; then
     fi
 fi
 
-# 15. Lenovo RGB keyboard udev rules
+# 15. Lenovo RGB keyboard udev rules & boot/resume automation
 KBLIGHT_RULES="/etc/udev/rules.d/99-kblight.rules"
 if [ ! -f "$KBLIGHT_RULES" ]; then
     cat << "EOF" > "$KBLIGHT_RULES"
@@ -433,6 +433,37 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="048d", ATTRS{idProduct}=="c963", MODE="06
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="048d", ATTRS{idProduct}=="c966", MODE="0666", TAG+="uaccess"
 EOF
     udevadm control --reload-rules && udevadm trigger 2>/dev/null || true
+fi
+
+LEGIONAURA_SERVICE="/etc/systemd/system/legionaura.service"
+if [ ! -f "$LEGIONAURA_SERVICE" ]; then
+    cat << "EOF" > "$LEGIONAURA_SERVICE"
+[Unit]
+Description=Set Lenovo Legion Keyboard RGB Lighting
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/legionaura wave rtl --speed 4 --brightness 2
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+    systemctl daemon-reload && systemctl enable legionaura.service 2>/dev/null || true
+fi
+
+LEGIONAURA_SLEEP="/usr/lib/systemd/system-sleep/legionaura"
+if [ ! -f "$LEGIONAURA_SLEEP" ]; then
+    cat << "EOF" > "$LEGIONAURA_SLEEP"
+#!/bin/sh
+case "$1" in
+    post)
+        /usr/bin/legionaura wave rtl --speed 4 --brightness 2
+        ;;
+esac
+EOF
+    chmod +x "$LEGIONAURA_SLEEP"
 fi
 
 # 16. Caelestia Fan notification icons & binary
