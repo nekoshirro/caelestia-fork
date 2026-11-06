@@ -288,6 +288,38 @@ else
     sudo rm -f "$SUDOERS_FILE"
 fi
 
+# Secure Boot Management (sbctl)
+if command -v sbctl >/dev/null 2>&1; then
+    log "Checking Secure Boot configuration (sbctl)..."
+    # Auto-enroll keys if UEFI is currently in Setup Mode
+    if sudo sbctl status 2>/dev/null | grep -q "Setup Mode:.*Enabled"; then
+        log "UEFI is in Setup Mode. Creating and enrolling Secure Boot keys (with Microsoft vendor keys)..."
+        sudo sbctl create-keys 2>/dev/null || true
+        sudo sbctl enroll-keys -m 2>/dev/null || true
+    fi
+
+    # Auto-detect and sign EFI binaries and kernel
+    for efi_dir in /boot/efi/EFI /boot/EFI /efi/EFI; do
+        if [ -d "$efi_dir" ]; then
+            find "$efi_dir" -type f \( -name "*.efi" -o -name "*.EFI" \) 2>/dev/null | while read -r efi_file; do
+                sudo sbctl sign -s "$efi_file" 2>/dev/null || true
+            done
+        fi
+    done
+
+    for kern in /boot/vmlinuz-*; do
+        if [ -f "$kern" ]; then
+            sudo sbctl sign -s "$kern" 2>/dev/null || true
+        fi
+    done
+
+    if sudo sbctl verify >/dev/null 2>&1; then
+        ok "Secure Boot: EFI images and kernel signed and tracked by sbctl."
+    else
+        log "Secure Boot: Completed sbctl check."
+    fi
+fi
+
 # ------------------------------------------------------------------------------
 # 8. Custom Binaries, Scripts & Pacman Hooks
 # ------------------------------------------------------------------------------
@@ -534,6 +566,7 @@ echo "====================================================================="
 echo -e "${RESET}"
 echo -e "Summary of configured features:"
 echo -e " • ${BOLD}Boot & Login${RESET}: GDM autologin to Hyprland, passwordless GNOME Keyring unlock, & NumLock on boot"
+echo -e " • ${BOLD}Secure Boot${RESET}: sbctl key manager & automatic pacman kernel signing hook configured"
 echo -e " • ${BOLD}Caelestia Shell${RESET}: Custom build with live video wallpaper support & quick toggles"
 echo -e " • ${BOLD}Display & Projector${RESET}: Win+P / Fn+Display presentation switcher (Mirror, Extend, PC/Second only) & wdisplays"
 echo -e " • ${BOLD}Default Media Stack${RESET}: Loupe (image viewer) & Haruna (video player) configured as default MIME"

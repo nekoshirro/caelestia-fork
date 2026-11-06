@@ -24,6 +24,7 @@ seahorse
 python-secretstorage
 ufw
 zram-generator
+sbctl
 trash-cli
 7zip
 unrar
