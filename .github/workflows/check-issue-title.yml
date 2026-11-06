@@ -1,13 +1,7 @@
 name: Check issue title
 
 on:
-  issues:
-    types:
-      - opened
-      - edited
-      - reopened
-      - labeled
-      - unlabeled
+  workflow_dispatch:
 
 permissions:
   issues: write
