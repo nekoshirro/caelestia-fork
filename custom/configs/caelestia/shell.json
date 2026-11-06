@@ -4,7 +4,14 @@
             "enabled": true
         }
     },
+    "background": {
+        "wallpaperEnabled": true
+    },
     "bar": {
+        "activeWindow": {
+            "compact": true,
+            "inverted": true
+        },
         "clock": {
             "background": true,
             "showDate": true,
@@ -12,7 +19,8 @@
         },
         "persistent": true,
         "popouts": {
-            "statusIcons": true
+            "statusIcons": true,
+            "tray": true
         },
         "showOnHover": true,
         "statusIcons": [
@@ -46,9 +54,12 @@
             }
         ],
         "tray": {
-            "background": false,
-            "compact": false,
+            "background": true,
+            "compact": true,
             "recolour": true
+        },
+        "workspaces": {
+            "occupiedBg": false
         }
     },
     "dashboard": {
@@ -63,7 +74,8 @@
     "general": {
         "idle": {
             "lockBeforeSleep": true,
-            "timeouts": []
+            "timeouts": [
+            ]
         }
     },
     "launcher": {
@@ -83,8 +95,5 @@
         "toasts": {
             "nowPlaying": false
         }
-    },
-    "background": {
-        "wallpaperEnabled": false
     }
 }

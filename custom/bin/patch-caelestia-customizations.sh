@@ -184,4 +184,11 @@ if [ -f "/usr/local/bin/configure-browser-defaults.py" ]; then
     /usr/local/bin/configure-browser-defaults.py --all-users 2>/dev/null || true
 fi
 
+# 11. Hide standalone mpv player entry (Haruna is the primary GUI video player, mpv remains backend for livewall and haruna)
+if [ -f "/usr/share/applications/mpv.desktop" ]; then
+    if ! grep -q "^NoDisplay=" /usr/share/applications/mpv.desktop; then
+        echo "NoDisplay=true" >> /usr/share/applications/mpv.desktop
+    fi
+fi
+
 exit 0

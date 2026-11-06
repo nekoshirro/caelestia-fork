@@ -1,7 +1,39 @@
 #!/bin/bash
-# Reset last_chat to null before launching zapfast so it doesn't open the last room chat on launch
-SETTINGS_FILE="$HOME/.config/zapfast/settings.json"
-if [ -f "$SETTINGS_FILE" ]; then
-    sed -i 's/"last_chat":.*/"last_chat": null,/' "$SETTINGS_FILE"
+# 1. Sync theme with current Caelestia scheme (adaptive Material You)
+if [ -x "$HOME/.local/bin/sync-zapfast-theme.py" ]; then
+    "$HOME/.local/bin/sync-zapfast-theme.py" >/dev/null 2>&1
 fi
+
+# 2. Reset last_chat to null in both global settings and all account state files
+GLOBAL_SETTINGS="$HOME/.config/zapfast/settings.json"
+if [ -f "$GLOBAL_SETTINGS" ]; then
+    python3 -c "
+import json
+try:
+    with open('$GLOBAL_SETTINGS', 'r') as f:
+        d = json.load(f)
+    d['last_chat'] = None
+    with open('$GLOBAL_SETTINGS', 'w') as f:
+        json.dump(d, f, indent=2)
+except Exception:
+    pass
+"
+fi
+
+for acc_settings in "$HOME"/.local/state/zapfast/accounts/*/settings.json; do
+    if [ -f "$acc_settings" ]; then
+        python3 -c "
+import json
+try:
+    with open('$acc_settings', 'r') as f:
+        d = json.load(f)
+    d['last_chat'] = None
+    with open('$acc_settings', 'w') as f:
+        json.dump(d, f, indent=2)
+except Exception:
+    pass
+"
+    fi
+done
+
 exec /usr/bin/zapfast "$@"

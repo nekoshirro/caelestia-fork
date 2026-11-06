@@ -248,7 +248,7 @@ log "Deploying system scripts and pacman maintenance hooks..."
 sudo mkdir -p /usr/local/bin /usr/local/share/caelestia-livewall/qml-patches /etc/pacman.d/hooks
 
 # Scripts to /usr/local/bin
-for bin in caelestia-livewall caelestia-livewall-optimizer patch-caelestia-customizations.sh sanitize-gnome-keyring configure-browser-defaults.py; do
+for bin in caelestia-livewall caelestia-livewall-optimizer patch-caelestia-customizations.sh sanitize-gnome-keyring configure-browser-defaults.py zapfast warp-cli; do
     if [ -f "$SCRIPT_DIR/custom/bin/$bin" ]; then
         sudo cp -f "$SCRIPT_DIR/custom/bin/$bin" "/usr/local/bin/$bin"
         sudo chmod 755 "/usr/local/bin/$bin"
@@ -349,6 +349,17 @@ fi
 log "Configuring browser defaults for user (Brave, Chrome, Chromium)..."
 if [ -f "$SCRIPT_DIR/custom/bin/configure-browser-defaults.py" ]; then
     python3 "$SCRIPT_DIR/custom/bin/configure-browser-defaults.py"
+fi
+
+# Filee configuration
+if [ -d "$SCRIPT_DIR/custom/configs/filee" ]; then
+    mkdir -p "$HOME/.config/Filee"
+    cp -rf "$SCRIPT_DIR/custom/configs/filee/"* "$HOME/.config/Filee/"
+fi
+
+# MIME default applications (Loupe, Haruna, Chrome, etc.)
+if [ -f "$SCRIPT_DIR/custom/configs/mimeapps.list" ]; then
+    cp -f "$SCRIPT_DIR/custom/configs/mimeapps.list" "$HOME/.config/mimeapps.list"
 fi
 
 # User systemd units

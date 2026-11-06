@@ -116,3 +116,19 @@ libva-utils
 
 # Flatpak Engine
 flatpak
+
+# Media Viewers & Utilities
+loupe
+haruna
+aria2
+git-filter-repo
+
+# Printing Support
+cups
+cups-filters
+gutenprint
+system-config-printer
+
+# Android & Device Tools
+android-tools
+android-udev

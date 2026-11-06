@@ -1,0 +1,14 @@
+#!/bin/bash
+# Wrapper to launch warp-taskbar only upon warp-cli connect
+/usr/bin/warp-cli "$@"
+exit_code=$?
+
+if [ $exit_code -eq 0 ] && [ "$1" = "connect" ]; then
+    if ! pgrep -x warp-taskbar >/dev/null 2>&1; then
+        nohup /usr/bin/warp-taskbar >/dev/null 2>&1 &
+    fi
+elif [ "$1" = "disconnect" ]; then
+    pkill -x warp-taskbar >/dev/null 2>&1 || true
+fi
+
+exit $exit_code
