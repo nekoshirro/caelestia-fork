@@ -20,8 +20,13 @@ Item {
     required property int rounding
 
     readonly property bool showWallpapers: search.text === `${GlobalConfig.launcher.actionPrefix}wallpaper` || search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}wallpaper `)
-    readonly property var currentList: showWallpapers ? wallpaperList.item : appList.item // Can be either ListView or PathView, so can't type properly
-    property string animState: showWallpapers ? "wallpapers" : "apps"
+    readonly property bool showFan: {
+        const t = search.text.trim().toLowerCase();
+        const p = GlobalConfig.launcher.actionPrefix.toLowerCase();
+        return t === `${p}fan` || t.startsWith(`${p}fan `);
+    }
+    readonly property var currentList: showWallpapers ? wallpaperList.item : showFan ? fanList.item : appList.item // Can be either ListView or PathView, so can't type properly
+    property string animState: showWallpapers ? "wallpapers" : showFan ? "fan" : "apps"
 
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
@@ -51,6 +56,15 @@ Item {
                 root.implicitWidth: Math.max(root.Tokens.sizes.launcher.itemWidth * 1.2, wallpaperList.implicitWidth)
                 root.implicitHeight: root.Tokens.sizes.launcher.wallpaperHeight
                 wallpaperList.active: true
+            }
+        },
+        State {
+            name: "fan"
+
+            PropertyChanges {
+                root.implicitWidth: fanList.item?.implicitWidth ?? 740
+                root.implicitHeight: fanList.item?.implicitHeight ?? 208
+                fanList.active: true
             }
         }
     ]
@@ -110,6 +124,26 @@ Item {
         }
     }
 
+    Loader {
+        id: fanList
+
+        asynchronous: false
+        active: false
+
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+
+        sourceComponent: FanList {
+            objectName: "launcherFanList"
+
+            search: root.search
+            screenState: root.screenState
+            panels: root.panels
+            content: root.content
+        }
+    }
+
     Row {
         id: empty
 
@@ -123,7 +157,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
 
         MaterialIcon {
-            text: root.state === "wallpapers" ? "wallpaper_slideshow" : "manage_search"
+            text: root.state === "wallpapers" ? "wallpaper_slideshow" : root.state === "fan" ? "mode_fan" : "manage_search"
             color: Colours.palette.m3onSurfaceVariant
             fontStyle: Tokens.font.icon.extraLarge
 
@@ -134,7 +168,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
 
             StyledText {
-                text: root.state === "wallpapers" ? Tr.tr("No wallpapers found") : Tr.tr("No results")
+                text: root.state === "wallpapers" ? Tr.tr("No wallpapers found") : root.state === "fan" ? Tr.tr("No matching fan profile") : Tr.tr("No results")
                 color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.body.builders.large.weight(Font.Medium).build()
             }

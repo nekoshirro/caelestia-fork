@@ -69,6 +69,9 @@ Item {
                         Wallpapers.previewColourLock = true;
                     Wallpapers.setWallpaper(currentItem.modelData.path);
                     root.screenState.launcher = false;
+                } else if (list.showFan) {
+                    currentItem.applyMode();
+                    root.screenState.launcher = false;
                 } else if (text.startsWith(GlobalConfig.launcher.actionPrefix)) {
                     if (text.startsWith(`${GlobalConfig.launcher.actionPrefix}calc `))
                         currentItem.onClicked();
@@ -83,6 +86,22 @@ Item {
 
         Keys.onUpPressed: list.currentList?.decrementCurrentIndex()
         Keys.onDownPressed: list.currentList?.incrementCurrentIndex()
+        Keys.onLeftPressed: event => {
+            if (list.showFan || list.showWallpapers) {
+                list.currentList?.decrementCurrentIndex();
+                event.accepted = true;
+            } else {
+                event.accepted = false;
+            }
+        }
+        Keys.onRightPressed: event => {
+            if (list.showFan || list.showWallpapers) {
+                list.currentList?.incrementCurrentIndex();
+                event.accepted = true;
+            } else {
+                event.accepted = false;
+            }
+        }
 
         Keys.onEscapePressed: root.screenState.launcher = false
 

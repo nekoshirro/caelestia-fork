@@ -31,9 +31,9 @@ Searcher {
                     ...baseActions,
                     {
                         name: "Fan",
-                        description: "Fan & thermal profile selector (Quiet, Balanced, Performance, Max)",
+                        description: "Fan & thermal profile slider (Quiet, Balanced, Performance, Max, Dust Clean)",
                         icon: "mode_fan",
-                        command: ["caelestia-fan", "menu"],
+                        command: ["autocomplete", "fan"],
                         enabled: true,
                         dangerous: false
                     },
