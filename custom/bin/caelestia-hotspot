@@ -1,0 +1,62 @@
+#!/bin/bash
+# caelestia-hotspot: Wi-Fi Hotspot management CLI for Caelestia
+set -euo pipefail
+
+SSID="Lenovo IdeaPad Gaming 3"
+PASSWORD="archlinuxbyhafidz"
+CON_NAME="Hotspot"
+
+get_wifi_iface() {
+    local iface
+    iface=$(nmcli -t -f DEVICE,TYPE device | grep ':wifi$' | head -n1 | cut -d: -f1 || true)
+    echo "${iface:-wlo1}"
+}
+
+ensure_profile() {
+    if ! nmcli -t -f NAME connection show | grep -Fxq "$CON_NAME"; then
+        local iface
+        iface=$(get_wifi_iface)
+        nmcli connection add type wifi ifname "$iface" con-name "$CON_NAME" autoconnect no \
+            ssid "$SSID" 802-11-wireless.mode ap 802-11-wireless.band bg \
+            ipv4.method shared wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$PASSWORD" >/dev/null 2>&1 || true
+    fi
+}
+
+is_active() {
+    nmcli -t -f NAME connection show --active | grep -Fxq "$CON_NAME"
+}
+
+case "${1:-toggle}" in
+    up|on|start)
+        ensure_profile
+        nmcli connection up "$CON_NAME"
+        ;;
+    down|off|stop)
+        nmcli connection down "$CON_NAME"
+        ;;
+    toggle)
+        ensure_profile
+        if is_active; then
+            nmcli connection down "$CON_NAME"
+        else
+            nmcli connection up "$CON_NAME"
+        fi
+        ;;
+    status)
+        if is_active; then
+            echo "active"
+            exit 0
+        else
+            echo "inactive"
+            exit 1
+        fi
+        ;;
+    setup)
+        ensure_profile
+        echo "Hotspot profile '$CON_NAME' (SSID: $SSID) is configured."
+        ;;
+    *)
+        echo "Usage: $0 {on|off|toggle|status|setup}"
+        exit 1
+        ;;
+esac

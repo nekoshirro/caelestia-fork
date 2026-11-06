@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Bluetooth
+import Caelestia
 import Caelestia.Components
 import Caelestia.Config
 import Caelestia.I18n
@@ -25,8 +26,6 @@ StyledRect {
         return Config.utilities.quickToggles.values.filter(item => {
             if (!item.enabled || seenIds.has(item.id))
                 return false;
-
-            // TODO: hide wallpaper playing toggle if wallpaper is live
 
             if (item.id === "vpn")
                 return GlobalConfig.utilities.vpn.selectedProvider.length > 0;
@@ -114,7 +113,15 @@ StyledRect {
                     delegate: Toggle {
                         icon: Colours.light ? "light_mode" : "dark_mode"
                         checked: !Colours.light
-                        onClicked: Colours.setMode(Colours.light ? "dark" : "light")
+                        onClicked: {
+                            if (Colours.light) {
+                                Colours.setMode("dark");
+                                Toaster.toast(Tr.tr("Dark mode enabled"), Tr.tr("Applied dark theme palette"), "dark_mode");
+                            } else {
+                                Colours.setMode("light");
+                                Toaster.toast(Tr.tr("Light mode enabled"), Tr.tr("Applied light theme palette"), "light_mode");
+                            }
+                        }
                     }
                 }
                 DelegateChoice {
@@ -138,11 +145,11 @@ StyledRect {
                     }
                 }
                 DelegateChoice {
-                    roleValue: "wallpaperPlaying"
+                    roleValue: "hotspot"
                     delegate: Toggle {
-                        icon: "smart_display"
-                        checked: PersistentState.wallpaperPlaying
-                        onClicked: PersistentState.wallpaperPlaying = !PersistentState.wallpaperPlaying
+                        icon: Hotspot.active ? "wifi_tethering" : "wifi_tethering_off"
+                        checked: Hotspot.active
+                        onClicked: Hotspot.toggle()
                     }
                 }
                 DelegateChoice {

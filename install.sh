@@ -248,15 +248,21 @@ log "Deploying system scripts and pacman maintenance hooks..."
 sudo mkdir -p /usr/local/bin /usr/local/share/caelestia-livewall/qml-patches /etc/pacman.d/hooks
 
 # Scripts to /usr/local/bin
-for bin in caelestia-livewall caelestia-livewall-optimizer patch-caelestia-customizations.sh sanitize-gnome-keyring configure-browser-defaults.py zapfast warp-cli; do
+for bin in caelestia-livewall caelestia-livewall-optimizer caelestia-hotspot patch-caelestia-customizations.sh sanitize-gnome-keyring configure-browser-defaults.py zapfast warp-cli; do
     if [ -f "$SCRIPT_DIR/custom/bin/$bin" ]; then
         sudo cp -f "$SCRIPT_DIR/custom/bin/$bin" "/usr/local/bin/$bin"
         sudo chmod 755 "/usr/local/bin/$bin"
     fi
 done
 
-# Symlink livewall -> caelestia-livewall
+# Symlinks
 sudo ln -sf /usr/local/bin/caelestia-livewall /usr/local/bin/livewall
+sudo ln -sf /usr/local/bin/caelestia-hotspot /usr/local/bin/hotspot
+
+# Wi-Fi Hotspot profile setup
+if [ -x "/usr/local/bin/caelestia-hotspot" ]; then
+    /usr/local/bin/caelestia-hotspot setup || true
+fi
 
 # Pacman hook
 if [ -f "$SCRIPT_DIR/custom/hooks/99-caelestia-customizations.hook" ]; then

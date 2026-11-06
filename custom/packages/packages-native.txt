@@ -9,6 +9,7 @@ bc
 sudo
 networkmanager
 wpa_supplicant
+dnsmasq
 bluez
 bluez-utils
 power-profiles-daemon

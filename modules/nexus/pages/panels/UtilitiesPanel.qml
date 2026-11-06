@@ -135,6 +135,14 @@ PageBase {
         }
 
         ToggleRow {
+            text: Tr.tr("Hotspot")
+            subtext: Tr.tr("Toggle Wi-Fi hotspot tethering")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("hotspot")
+            onToggled: root.setToggleOn("hotspot", checked)
+        }
+
+        ToggleRow {
             text: Tr.tr("Do not disturb")
             subtext: Tr.tr("Silence notifications")
             disabled: !Config.utilities.cards.quickToggles

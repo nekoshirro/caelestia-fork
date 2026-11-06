@@ -191,37 +191,19 @@ if [ -f "/usr/share/applications/mpv.desktop" ]; then
     fi
 fi
 
-# 12. Quick Toggles - Add darkMode toggle to Toggles.qml and UtilitiesPanel.qml
+# 12. Quick Toggles - Add darkMode & hotspot toggles with popup toasts
 TOGGLES_QML="/etc/xdg/quickshell/caelestia/modules/utilities/cards/Toggles.qml"
-if [ -f "$TOGGLES_QML" ] && ! grep -q 'roleValue: "darkMode"' "$TOGGLES_QML"; then
+if [ -f "$TOGGLES_QML" ]; then
     python3 -c '
 with open("/etc/xdg/quickshell/caelestia/modules/utilities/cards/Toggles.qml", "r") as f:
     c = f.read()
-target = """                DelegateChoice {
-                    roleValue: "mic"
-                    delegate: Toggle {
-                        icon: "mic"
-                        checked: !Audio.sourceMuted
-                        onClicked: {
-                            const audio = Audio.source?.audio;
-                            if (audio)
-                                audio.muted = !audio.muted;
-                        }
-                    }
-                }"""
-replacement = """                DelegateChoice {
-                    roleValue: "mic"
-                    delegate: Toggle {
-                        icon: "mic"
-                        checked: !Audio.sourceMuted
-                        onClicked: {
-                            const audio = Audio.source?.audio;
-                            if (audio)
-                                audio.muted = !audio.muted;
-                        }
-                    }
-                }
-                DelegateChoice {
+
+# Ensure Caelestia import for Toaster
+if "import Caelestia\n" not in c and "import Caelestia " not in c:
+    c = c.replace("import Caelestia.Components", "import Caelestia\nimport Caelestia.Components", 1)
+
+# Ensure darkMode has popup toasts
+dark_target = """                DelegateChoice {
                     roleValue: "darkMode"
                     delegate: Toggle {
                         icon: Colours.light ? "light_mode" : "dark_mode"
@@ -229,43 +211,89 @@ replacement = """                DelegateChoice {
                         onClicked: Colours.setMode(Colours.light ? "dark" : "light")
                     }
                 }"""
-if target in c:
-    with open("/etc/xdg/quickshell/caelestia/modules/utilities/cards/Toggles.qml", "w") as f:
-        f.write(c.replace(target, replacement, 1))
+dark_replacement = """                DelegateChoice {
+                    roleValue: "darkMode"
+                    delegate: Toggle {
+                        icon: Colours.light ? "light_mode" : "dark_mode"
+                        checked: !Colours.light
+                        onClicked: {
+                            if (Colours.light) {
+                                Colours.setMode("dark");
+                                Toaster.toast(Tr.tr("Dark mode enabled"), Tr.tr("Applied dark theme palette"), "dark_mode");
+                            } else {
+                                Colours.setMode("light");
+                                Toaster.toast(Tr.tr("Light mode enabled"), Tr.tr("Applied light theme palette"), "light_mode");
+                            }
+                        }
+                    }
+                }"""
+if dark_target in c:
+    c = c.replace(dark_target, dark_replacement, 1)
+
+# Replace wallpaperPlaying with hotspot
+wp_target = """                DelegateChoice {
+                    roleValue: "wallpaperPlaying"
+                    delegate: Toggle {
+                        icon: "smart_display"
+                        checked: PersistentState.wallpaperPlaying
+                        onClicked: PersistentState.wallpaperPlaying = !PersistentState.wallpaperPlaying
+                    }
+                }"""
+hotspot_replacement = """                DelegateChoice {
+                    roleValue: "hotspot"
+                    delegate: Toggle {
+                        icon: Hotspot.active ? "wifi_tethering" : "wifi_tethering_off"
+                        checked: Hotspot.active
+                        onClicked: Hotspot.toggle()
+                    }
+                }"""
+if wp_target in c:
+    c = c.replace(wp_target, hotspot_replacement, 1)
+
+with open("/etc/xdg/quickshell/caelestia/modules/utilities/cards/Toggles.qml", "w") as f:
+    f.write(c)
 '
 fi
 
 PANEL_QML="/etc/xdg/quickshell/caelestia/modules/nexus/pages/panels/UtilitiesPanel.qml"
-if [ -f "$PANEL_QML" ] && ! grep -q 'isToggleOn("darkMode")' "$PANEL_QML"; then
+if [ -f "$PANEL_QML" ] && ! grep -q 'isToggleOn("hotspot")' "$PANEL_QML"; then
     python3 -c '
 with open("/etc/xdg/quickshell/caelestia/modules/nexus/pages/panels/UtilitiesPanel.qml", "r") as f:
     c = f.read()
 target = """        ToggleRow {
-            text: Tr.tr("Microphone")
-            subtext: Tr.tr("Mute or unmute the default source")
+            text: Tr.tr("Game mode")
+            subtext: Tr.tr("Toggle game mode")
             disabled: !Config.utilities.cards.quickToggles
-            checked: root.isToggleOn("mic")
-            onToggled: root.setToggleOn("mic", checked)
+            checked: root.isToggleOn("gameMode")
+            onToggled: root.setToggleOn("gameMode", checked)
         }"""
 replacement = """        ToggleRow {
-            text: Tr.tr("Microphone")
-            subtext: Tr.tr("Mute or unmute the default source")
+            text: Tr.tr("Game mode")
+            subtext: Tr.tr("Toggle game mode")
             disabled: !Config.utilities.cards.quickToggles
-            checked: root.isToggleOn("mic")
-            onToggled: root.setToggleOn("mic", checked)
+            checked: root.isToggleOn("gameMode")
+            onToggled: root.setToggleOn("gameMode", checked)
         }
 
         ToggleRow {
-            text: Tr.tr("Dark mode")
-            subtext: Tr.tr("Toggle between light and dark theme")
+            text: Tr.tr("Hotspot")
+            subtext: Tr.tr("Toggle Wi-Fi hotspot tethering")
             disabled: !Config.utilities.cards.quickToggles
-            checked: root.isToggleOn("darkMode")
-            onToggled: root.setToggleOn("darkMode", checked)
+            checked: root.isToggleOn("hotspot")
+            onToggled: root.setToggleOn("hotspot", checked)
         }"""
 if target in c:
     with open("/etc/xdg/quickshell/caelestia/modules/nexus/pages/panels/UtilitiesPanel.qml", "w") as f:
         f.write(c.replace(target, replacement, 1))
 '
+fi
+
+# 13. Hotspot service and CLI setup
+if [ -x "/usr/local/bin/caelestia-hotspot" ]; then
+    /usr/local/bin/caelestia-hotspot setup || true
+fi
+if [ -f "/etc/xdg/quickshell/caelestia/shell.qml" ] && ! grep -q "Hotspot;" "/etc/xdg/quickshell/caelestia/shell.qml"; then
+    sed -i '/Weather.reload();/a \        Hotspot;' "/etc/xdg/quickshell/caelestia/shell.qml"
 fi
 
 exit 0

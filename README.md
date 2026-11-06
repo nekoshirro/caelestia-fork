@@ -931,11 +931,19 @@ For example, to automatically hide the bar on the monitor named `DP-1`:
                 "enabled": true
             },
             {
+                "id": "darkMode",
+                "enabled": true
+            },
+            {
                 "id": "settings",
                 "enabled": true
             },
             {
                 "id": "gameMode",
+                "enabled": true
+            },
+            {
+                "id": "hotspot",
                 "enabled": true
             },
             {
