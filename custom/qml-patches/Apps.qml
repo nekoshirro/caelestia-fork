@@ -52,16 +52,30 @@ Searcher {
             if (!search.startsWith(`${prefix}t `)) {
                 if (!search.trim()) {
                     // Empty search -> strictly alphabetical order (A-Z)
-                    return [...list].sort((a, b) => (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" })).map(e => e.entry);
+                    return dedupe([...list].sort((a, b) => (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" })).map(e => e.entry));
                 }
-                return query(search).map(e => e.entry);
+                return dedupe(query(search).map(e => e.entry));
             }
         }
 
-        const results = query(search.slice(prefix.length + 2)).map(e => e.entry);
+        const results = dedupe(query(search.slice(prefix.length + 2)).map(e => e.entry));
         if (search.startsWith(`${prefix}t `))
             return results.filter(a => a.runInTerminal);
         return results;
+    }
+
+    function dedupe(entries: var): var {
+        if (!entries || !entries.length)
+            return [];
+        const seen = new Set();
+        const res = [];
+        for (const e of entries) {
+            if (e && e.id && !seen.has(e.id)) {
+                seen.add(e.id);
+                res.push(e);
+            }
+        }
+        return res;
     }
 
     function selector(item: var): string {

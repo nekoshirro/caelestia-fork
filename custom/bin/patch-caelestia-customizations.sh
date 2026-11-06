@@ -105,6 +105,9 @@ if [ -d "$LIVEWALL_PATCH_DIR" ] && [ -d "/etc/xdg/quickshell/caelestia" ]; then
     if [ -f "$LIVEWALL_PATCH_DIR/Content.qml" ]; then
         cp -f "$LIVEWALL_PATCH_DIR/Content.qml" /etc/xdg/quickshell/caelestia/modules/launcher/Content.qml
     fi
+    if [ -f "$LIVEWALL_PATCH_DIR/AppList.qml" ]; then
+        cp -f "$LIVEWALL_PATCH_DIR/AppList.qml" /etc/xdg/quickshell/caelestia/modules/launcher/AppList.qml
+    fi
 fi
 
 # 8. ProtonVPN Keyring Newline Corruption Fix

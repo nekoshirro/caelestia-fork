@@ -54,10 +54,8 @@ StyledListView {
         }
     }
 
-    model: ScriptModel {
-        values: root.resultsForText(root.displayText)
-        onValuesChanged: root.currentIndex = 0
-    }
+    model: root.resultsForText(root.displayText)
+    onModelChanged: root.currentIndex = 0
 
     spacing: Tokens.spacing.small
     orientation: Qt.Vertical
@@ -210,40 +208,6 @@ StyledListView {
             property: "opacity"
             from: 1
             to: 0
-        }
-    }
-
-    move: Transition {
-        Anim {
-            property: "y"
-        }
-        Anim {
-            type: Anim.DefaultEffects
-            property: "opacity"
-            to: 1
-        }
-    }
-
-    addDisplaced: Transition {
-        Anim {
-            property: "y"
-            type: Anim.StandardSmall
-        }
-        Anim {
-            type: Anim.DefaultEffects
-            property: "opacity"
-            to: 1
-        }
-    }
-
-    displaced: Transition {
-        Anim {
-            property: "y"
-        }
-        Anim {
-            type: Anim.DefaultEffects
-            property: "opacity"
-            to: 1
         }
     }
 
