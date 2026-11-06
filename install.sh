@@ -283,7 +283,7 @@ log "Deploying system scripts and pacman maintenance hooks..."
 sudo mkdir -p /usr/local/bin /usr/local/share/caelestia-livewall/qml-patches /etc/pacman.d/hooks
 
 # Scripts to /usr/local/bin
-for bin in caelestia-livewall caelestia-livewall-optimizer caelestia-hotspot patch-caelestia-customizations.sh sanitize-gnome-keyring configure-browser-defaults.py zapfast warp-cli; do
+for bin in caelestia-livewall caelestia-livewall-optimizer caelestia-hotspot caelestia-display patch-caelestia-customizations.sh sanitize-gnome-keyring configure-browser-defaults.py zapfast warp-cli; do
     if [ -f "$SCRIPT_DIR/custom/bin/$bin" ]; then
         sudo cp -f "$SCRIPT_DIR/custom/bin/$bin" "/usr/local/bin/$bin"
         sudo chmod 755 "/usr/local/bin/$bin"
@@ -293,6 +293,8 @@ done
 # Symlinks
 sudo ln -sf /usr/local/bin/caelestia-livewall /usr/local/bin/livewall
 sudo ln -sf /usr/local/bin/caelestia-hotspot /usr/local/bin/hotspot
+sudo ln -sf /usr/local/bin/caelestia-display /usr/local/bin/display
+sudo ln -sf /usr/local/bin/caelestia-display /usr/local/bin/projector
 
 # Wi-Fi Hotspot setup and sudoers permissions
 if [ -f "/etc/conf.d/wireless-regdom" ]; then
@@ -502,6 +504,7 @@ echo -e "${RESET}"
 echo -e "Summary of configured features:"
 echo -e " • ${BOLD}Boot & Login${RESET}: GDM autologin to Hyprland, passwordless GNOME Keyring unlock, & NumLock on boot"
 echo -e " • ${BOLD}Caelestia Shell${RESET}: Custom build with live video wallpaper support & quick toggles"
+echo -e " • ${BOLD}Display & Projector${RESET}: Win+P / Fn+Display presentation switcher (Mirror, Extend, PC/Second only) & wdisplays"
 echo -e " • ${BOLD}Default Media Stack${RESET}: Loupe (image viewer) & Haruna (video player) configured as default MIME"
 echo -e " • ${BOLD}Wi-Fi Hotspot${RESET}: create_ap concurrent tethering with WPA3 Transition & Status bar indicator"
 echo -e " • ${BOLD}Hardware & Audio${RESET}: Legionaura RGB controller & EasyEffects audio tuning with LSP plugins"
