@@ -97,6 +97,12 @@ Singleton {
     ]
 
     readonly property var notifIconRules: [
+        [["performance"], "speed"],
+        [["quiet", "silent"], "volume_off"],
+        [["balanced"], "balance"],
+        [["maximum", "dissipation", "turbo"], "cyclone"],
+        [["dust", "cleaning"], "cleaning_services"],
+        [["fan", "thermal"], "mode_fan"],
         [["reboot"], "restart_alt"],
         [["recording"], "screen_record"],
         [["battery"], "power"],

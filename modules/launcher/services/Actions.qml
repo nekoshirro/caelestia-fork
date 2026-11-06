@@ -24,54 +24,23 @@ Searcher {
 
         model: {
             const enableDangerous = GlobalConfig.launcher.enableDangerousActions;
-            const baseActions = GlobalConfig.launcher.actions.values.filter(a => a.enabled && (enableDangerous || !a.dangerous));
-            const hasFan = baseActions.some(a => a.name && a.name.toLowerCase().includes("fan"));
-            if (!hasFan) {
-                return [
-                    ...baseActions,
-                    {
-                        name: "Fan",
-                        description: "Fan & thermal profile slider (Quiet, Balanced, Performance, Max, Dust Clean)",
-                        icon: "mode_fan",
-                        command: ["autocomplete", "fan"],
-                        enabled: true,
-                        dangerous: false
-                    },
-                    {
-                        name: "Fan: Performance",
-                        description: "Set fan to performance mode (high speed cooling)",
-                        icon: "speed",
-                        command: ["caelestia-fan", "performance"],
-                        enabled: true,
-                        dangerous: false
-                    },
-                    {
-                        name: "Fan: Balanced",
-                        description: "Set fan to balanced mode (standard cooling)",
-                        icon: "balance",
-                        command: ["caelestia-fan", "balanced"],
-                        enabled: true,
-                        dangerous: false
-                    },
-                    {
-                        name: "Fan: Quiet",
-                        description: "Set fan to quiet mode (silent cooling)",
-                        icon: "volume_off",
-                        command: ["caelestia-fan", "quiet"],
-                        enabled: true,
-                        dangerous: false
-                    },
-                    {
-                        name: "Fan: Maximum Dissipation",
-                        description: "Set fan to maximum cooling dissipation (turbo fans)",
-                        icon: "cyclone",
-                        command: ["caelestia-fan", "max"],
-                        enabled: true,
-                        dangerous: false
-                    }
-                ];
-            }
-            return baseActions;
+            const baseActions = GlobalConfig.launcher.actions.values.filter(a =>
+                a.enabled
+                && (enableDangerous || !a.dangerous)
+                && (!a.name || !a.name.toLowerCase().includes("fan"))
+                && (!a.command || !a.command.some(c => c.toLowerCase().includes("fan")))
+            );
+            return [
+                ...baseActions,
+                {
+                    name: "Fan",
+                    description: "Thermal & fan modes slider (Quiet, Balanced, Performance, Maximum, Dust Clean)",
+                    icon: "mode_fan",
+                    command: ["autocomplete", "fan"],
+                    enabled: true,
+                    dangerous: false
+                }
+            ];
         }
 
         Action {}

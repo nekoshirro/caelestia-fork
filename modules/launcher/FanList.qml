@@ -50,7 +50,10 @@ Item {
             ledShort: Tr.tr("Blue LED"),
             icon: "volume_off",
             profile: "low-power",
-            accent: "#38bdf8"
+            accent: Colours.palette.m3secondary,
+            onAccent: Colours.palette.m3onSecondary,
+            container: Colours.palette.m3secondaryContainer,
+            onContainer: Colours.palette.m3onSecondaryContainer
         },
         {
             id: "balanced",
@@ -60,7 +63,10 @@ Item {
             ledShort: Tr.tr("White LED"),
             icon: "balance",
             profile: "balanced",
-            accent: Colours.palette.m3primary
+            accent: Colours.palette.m3primary,
+            onAccent: Colours.palette.m3onPrimary,
+            container: Colours.palette.m3primaryContainer,
+            onContainer: Colours.palette.m3onPrimaryContainer
         },
         {
             id: "performance",
@@ -70,17 +76,23 @@ Item {
             ledShort: Tr.tr("Red LED"),
             icon: "speed",
             profile: "performance",
-            accent: "#ef4444"
+            accent: Colours.palette.m3tertiary,
+            onAccent: Colours.palette.m3onTertiary,
+            container: Colours.palette.m3tertiaryContainer,
+            onContainer: Colours.palette.m3onTertiaryContainer
         },
         {
             id: "max",
             cmd: "max",
             name: Tr.tr("Maximum"),
             desc: Tr.tr("Turbo Fans"),
-            ledShort: Tr.tr("Full Speed"),
+            ledShort: Tr.tr("Full RPM"),
             icon: "cyclone",
             profile: "max",
-            accent: "#a855f7"
+            accent: Colours.palette.m3error,
+            onAccent: Colours.palette.m3onError,
+            container: Colours.palette.m3errorContainer,
+            onContainer: Colours.palette.m3onErrorContainer
         },
         {
             id: "dust",
@@ -90,7 +102,10 @@ Item {
             ledShort: Tr.tr("Air Pulse"),
             icon: "cleaning_services",
             profile: "dust",
-            accent: "#f59e0b"
+            accent: Colours.palette.m3success,
+            onAccent: Colours.palette.m3onSuccess,
+            container: Colours.palette.m3successContainer,
+            onContainer: Colours.palette.m3onSuccessContainer
         }
     ]
 
@@ -146,18 +161,25 @@ Item {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        implicitHeight: 28
+        implicitHeight: 32
 
         Row {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             spacing: Tokens.spacing.small
 
-            MaterialIcon {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "mode_fan"
-                color: Colours.palette.m3primary
-                fontStyle: Tokens.font.icon.medium
+            StyledRect {
+                radius: Tokens.rounding.full
+                color: Qt.alpha(Colours.palette.m3primary, 0.16)
+                implicitWidth: 28
+                implicitHeight: 28
+
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    text: "mode_fan"
+                    color: Colours.palette.m3primary
+                    fontStyle: Tokens.font.icon.small
+                }
             }
 
             StyledText {
@@ -171,13 +193,60 @@ Item {
         Row {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            spacing: Tokens.spacing.medium
+            spacing: Tokens.spacing.small
 
-            StyledText {
-                anchors.verticalCenter: parent.verticalCenter
-                text: Tr.tr("CPU %1°C • GPU %2°C").arg(Math.round(Cpu.temperature)).arg(Math.round(Gpu.temperature))
-                font: Tokens.font.label.medium
-                color: Colours.palette.m3onSurfaceVariant
+            StyledRect {
+                radius: Tokens.rounding.full
+                color: Colours.tPalette.m3surfaceContainerHigh
+                implicitHeight: 28
+                implicitWidth: cpuRow.implicitWidth + Tokens.padding.medium * 2
+
+                Row {
+                    id: cpuRow
+                    anchors.centerIn: parent
+                    spacing: Tokens.spacing.extraSmall
+
+                    MaterialIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "memory"
+                        color: Colours.palette.m3primary
+                        fontStyle: Tokens.font.icon.extraSmall
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Tr.tr("CPU %1°C").arg(Math.round(Cpu.temperature))
+                        font: Tokens.font.label.medium
+                        color: Colours.palette.m3onSurfaceVariant
+                    }
+                }
+            }
+
+            StyledRect {
+                radius: Tokens.rounding.full
+                color: Colours.tPalette.m3surfaceContainerHigh
+                implicitHeight: 28
+                implicitWidth: gpuRow.implicitWidth + Tokens.padding.medium * 2
+
+                Row {
+                    id: gpuRow
+                    anchors.centerIn: parent
+                    spacing: Tokens.spacing.extraSmall
+
+                    MaterialIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "videogame_asset"
+                        color: Colours.palette.m3tertiary
+                        fontStyle: Tokens.font.icon.extraSmall
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Tr.tr("GPU %1°C").arg(Math.round(Gpu.temperature))
+                        font: Tokens.font.label.medium
+                        color: Colours.palette.m3onSurfaceVariant
+                    }
+                }
             }
         }
     }
@@ -189,7 +258,7 @@ Item {
         anchors.topMargin: Tokens.spacing.small
         anchors.left: parent.left
         anchors.right: parent.right
-        implicitHeight: 172
+        implicitHeight: 182
 
         orientation: ListView.Horizontal
         boundsBehavior: Flickable.StopAtBounds
