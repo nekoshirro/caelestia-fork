@@ -383,4 +383,17 @@ if [ -f "$BAR_STATUS_ICONS_QML" ] && ! grep -q 'hotspot: Tr.tr("Hotspot")' "$BAR
     cp -f /home/hafidz/Projects/caelestia-fork/modules/nexus/pages/panels/taskbar/BarStatusIcons.qml "$BAR_STATUS_ICONS_QML"
 fi
 
+# 15. Lenovo RGB keyboard udev rules
+KBLIGHT_RULES="/etc/udev/rules.d/99-kblight.rules"
+if [ ! -f "$KBLIGHT_RULES" ]; then
+    cat << "EOF" > "$KBLIGHT_RULES"
+# Lenovo IdeaPad Gaming & Legion ITE 8295 / 8176 Keyboard RGB controller
+SUBSYSTEM=="usb", ATTR{idVendor}=="048d", ATTR{idProduct}=="c963", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="048d", ATTR{idProduct}=="c966", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="048d", ATTRS{idProduct}=="c963", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="048d", ATTRS{idProduct}=="c966", MODE="0666", TAG+="uaccess"
+EOF
+    udevadm control --reload-rules && udevadm trigger 2>/dev/null || true
+fi
+
 exit 0

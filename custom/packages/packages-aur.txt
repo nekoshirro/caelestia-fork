@@ -24,6 +24,9 @@ mpvpaper
 mpv-gallery-view-git
 pwvucontrol
 
+# Hardware & RGB Control
+legionaura
+
 # Theming & Fonts
 darkly-bin
 neofetch
