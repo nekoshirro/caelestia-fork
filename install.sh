@@ -240,6 +240,41 @@ if [ -f /etc/makepkg.conf ]; then
     ok "Configured /etc/makepkg.conf MAKEFLAGS to all threads."
 fi
 
+# GDM Autologin & Hyprland Session
+TARGET_USER="${SUDO_USER:-$USER}"
+log "Configuring GDM automatic login to Hyprland for $TARGET_USER..."
+sudo mkdir -p /etc/gdm /var/lib/AccountsService/users
+cat << EOF | sudo tee /etc/gdm/custom.conf >/dev/null
+# GDM configuration storage
+[daemon]
+AutomaticLoginEnable=True
+AutomaticLogin=$TARGET_USER
+
+[security]
+
+[debug]
+EOF
+
+cat << EOF | sudo tee "/var/lib/AccountsService/users/$TARGET_USER" >/dev/null
+[User]
+Session=hyprland
+SystemAccount=false
+EOF
+sudo chmod 600 "/var/lib/AccountsService/users/$TARGET_USER" 2>/dev/null || true
+ok "Configured GDM autologin for $TARGET_USER."
+
+# Virtual Consoles NumLock Service
+if [ -f "$SCRIPT_DIR/custom/configs/systemd/numlock-vconsole.service" ]; then
+    sudo cp -f "$SCRIPT_DIR/custom/configs/systemd/numlock-vconsole.service" /etc/systemd/system/
+    sudo systemctl daemon-reload
+    sudo systemctl enable numlock-vconsole.service 2>/dev/null || true
+    ok "Deployed & enabled numlock-vconsole.service."
+fi
+
+# Enable core system services
+sudo systemctl enable gdm.service power-profiles-daemon NetworkManager bluetooth 2>/dev/null || true
+ok "Core system daemons enabled (gdm, power-profiles-daemon, NetworkManager, bluetooth)."
+
 # ------------------------------------------------------------------------------
 # 8. Custom Binaries, Scripts & Pacman Hooks
 # ------------------------------------------------------------------------------
@@ -465,6 +500,7 @@ echo "       Installation & Setup Completed Successfully!                  "
 echo "====================================================================="
 echo -e "${RESET}"
 echo -e "Summary of configured features:"
+echo -e " • ${BOLD}Boot & Login${RESET}: GDM autologin to Hyprland, passwordless GNOME Keyring unlock, & NumLock on boot"
 echo -e " • ${BOLD}Caelestia Shell${RESET}: Custom build with live video wallpaper support & quick toggles"
 echo -e " • ${BOLD}Default Media Stack${RESET}: Loupe (image viewer) & Haruna (video player) configured as default MIME"
 echo -e " • ${BOLD}Wi-Fi Hotspot${RESET}: create_ap concurrent tethering with WPA3 Transition & Status bar indicator"

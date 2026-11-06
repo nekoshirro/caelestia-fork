@@ -18,6 +18,7 @@ bluez
 bluez-utils
 power-profiles-daemon
 polkit-gnome
+gdm
 gnome-keyring
 seahorse
 python-secretstorage

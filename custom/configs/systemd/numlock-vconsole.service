@@ -1,0 +1,11 @@
+[Unit]
+Description=Enable NumLock on Virtual Consoles
+After=systemd-vconsole-setup.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'for tty in /dev/tty[1-6]; do setleds -D +num < "$tty" > /dev/null 2>&1; done'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
