@@ -12,6 +12,7 @@ LOG_FILE="/tmp/caelestia-hotspot.log"
 DEFAULT_SSID="Lenovo IdeaPad Gaming 3"
 DEFAULT_PASS="archlinuxbyhafidz"
 DEFAULT_COUNTRY="ID"
+DEFAULT_WPA="3"
 
 get_country() {
     local c=""
@@ -34,41 +35,49 @@ load_credentials() {
     SSID="$DEFAULT_SSID"
     PASSWORD="$DEFAULT_PASS"
     COUNTRY=$(get_country)
+    WPA_VERSION="$DEFAULT_WPA"
 
     if [ -f "$CONFIG_FILE" ]; then
-        local s p c
+        local s p c w
         s=$(jq -r '.ssid // empty' "$CONFIG_FILE" 2>/dev/null || true)
         p=$(jq -r '.password // empty' "$CONFIG_FILE" 2>/dev/null || true)
         c=$(jq -r '.country // empty' "$CONFIG_FILE" 2>/dev/null || true)
+        w=$(jq -r '.wpa_version // empty' "$CONFIG_FILE" 2>/dev/null || true)
         if [ -n "$s" ]; then SSID="$s"; fi
         if [ -n "$p" ]; then PASSWORD="$p"; fi
         if [ -n "$c" ]; then COUNTRY="$c"; fi
+        if [ -n "$w" ]; then WPA_VERSION="$w"; fi
     elif [ -f "$CREATE_AP_CONF" ]; then
-        local s p c
+        local s p c w
         s=$(grep '^SSID=' "$CREATE_AP_CONF" 2>/dev/null | cut -d= -f2- || true)
         p=$(grep '^PASSPHRASE=' "$CREATE_AP_CONF" 2>/dev/null | cut -d= -f2- || true)
         c=$(grep '^COUNTRY=' "$CREATE_AP_CONF" 2>/dev/null | cut -d= -f2- || true)
+        w=$(grep '^WPA_VERSION=' "$CREATE_AP_CONF" 2>/dev/null | cut -d= -f2- || true)
         if [ -n "$s" ] && [ "$s" != "MyAccessPoint" ]; then SSID="$s"; fi
         if [ -n "$p" ] && [ "$p" != "12345678" ]; then PASSWORD="$p"; fi
         if [ -n "$c" ]; then COUNTRY="$c"; fi
+        if [ -n "$w" ]; then WPA_VERSION="$w"; fi
     fi
 }
 
 save_credentials() {
     mkdir -p "$CONFIG_DIR"
-    local c
+    local c w
     c="${COUNTRY:-$(get_country)}"
+    w="${WPA_VERSION:-$DEFAULT_WPA}"
     cat <<EOF > "$CONFIG_FILE"
 {
   "ssid": "$SSID",
   "password": "$PASSWORD",
-  "country": "$c"
+  "country": "$c",
+  "wpa_version": "$w"
 }
 EOF
     if [ -w "$CREATE_AP_CONF" ] || sudo -n true 2>/dev/null; then
         sudo sed -i "s/^SSID=.*/SSID=$SSID/" "$CREATE_AP_CONF" 2>/dev/null || true
         sudo sed -i "s/^PASSPHRASE=.*/PASSPHRASE=$PASSWORD/" "$CREATE_AP_CONF" 2>/dev/null || true
         sudo sed -i "s/^COUNTRY=.*/COUNTRY=$c/" "$CREATE_AP_CONF" 2>/dev/null || true
+        sudo sed -i "s/^WPA_VERSION=.*/WPA_VERSION=$w/" "$CREATE_AP_CONF" 2>/dev/null || true
     fi
 }
 
@@ -118,12 +127,17 @@ start_hotspot() {
     wifi_iface=$(get_wifi_iface)
     uplink_iface=$(get_uplink_iface)
 
+    local wpa_arg=()
+    if [ -n "${WPA_VERSION:-}" ]; then
+        wpa_arg=(-w "$WPA_VERSION")
+    fi
+
     if [ -n "$uplink_iface" ]; then
         # Share Internet from existing connection (wlo1, ethernet, etc.)
-        sudo create_ap --country "$COUNTRY" --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" "$wifi_iface" "$uplink_iface" "$SSID" "$PASSWORD"
+        sudo create_ap "${wpa_arg[@]}" --country "$COUNTRY" --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" "$wifi_iface" "$uplink_iface" "$SSID" "$PASSWORD"
     else
         # Standalone AP without internet gateway
-        sudo create_ap --country "$COUNTRY" --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" -n "$wifi_iface" "$SSID" "$PASSWORD"
+        sudo create_ap "${wpa_arg[@]}" --country "$COUNTRY" --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" -n "$wifi_iface" "$SSID" "$PASSWORD"
     fi
 
     # Wait up to 3 seconds for PID file / process to be ready
@@ -177,6 +191,11 @@ show_info() {
         status="Active (Broadcasting)"
     fi
 
+    local sec_name="WPA2-Personal (PSK)"
+    if [ "$WPA_VERSION" = "3" ]; then
+        sec_name="WPA3-Personal Transition (SAE + WPA2)"
+    fi
+
     echo "=================================================="
     echo "  Caelestia Wi-Fi Hotspot (Tethering)"
     echo "=================================================="
@@ -184,7 +203,7 @@ show_info() {
     echo "  SSID     : $SSID"
     echo "  Password : $PASSWORD"
     echo "  Country  : $COUNTRY"
-    echo "  Security : WPA2-Personal (PSK)"
+    echo "  Security : $sec_name"
     echo "=================================================="
     echo ""
     echo "Scan this QR code with your phone camera to connect:"
@@ -237,6 +256,14 @@ case "${1:-toggle}" in
         load_credentials
         echo "$COUNTRY"
         ;;
+    security|wpa)
+        load_credentials
+        if [ "$WPA_VERSION" = "3" ]; then
+            echo "WPA3 Transition (SAE + WPA2)"
+        else
+            echo "WPA2-Personal (PSK)"
+        fi
+        ;;
     password)
         load_credentials
         echo "$PASSWORD"
@@ -254,7 +281,38 @@ case "${1:-toggle}" in
         ;;
     get-config)
         load_credentials
-        printf "%s\t%s\n" "$SSID" "$PASSWORD"
+        sec_short="WPA2"
+        if [ "$WPA_VERSION" = "3" ]; then
+            sec_short="WPA3 Transition"
+        fi
+        printf "%s\t%s\t%s\n" "$SSID" "$PASSWORD" "$sec_short"
+        ;;
+    set-security|set-wpa)
+        if [ -z "${2:-}" ]; then
+            echo "Usage: $0 set-security <wpa3|wpa2>" >&2
+            echo "  wpa3: WPA3-Personal Transition (SAE + WPA2 compatibility)" >&2
+            echo "  wpa2: WPA2-Personal (PSK only)" >&2
+            exit 1
+        fi
+        load_credentials
+        case "$2" in
+            wpa3|3|WPA3|sae|SAE)
+                WPA_VERSION="3"
+                ;;
+            wpa2|2|WPA2|psk|PSK)
+                WPA_VERSION="2"
+                ;;
+            *)
+                echo "Invalid security type: $2. Use 'wpa3' (recommended) or 'wpa2'." >&2
+                exit 1
+                ;;
+        esac
+        save_credentials
+        if [ "$WPA_VERSION" = "3" ]; then
+            echo "Hotspot security updated to: WPA3 Transition (SAE + WPA2)"
+        else
+            echo "Hotspot security updated to: WPA2-Personal (PSK)"
+        fi
         ;;
     set-country)
         if [ -z "${2:-}" ]; then
@@ -297,10 +355,10 @@ case "${1:-toggle}" in
     setup)
         load_credentials
         save_credentials
-        echo "Hotspot manager configured (SSID: $SSID, Country: $COUNTRY)."
+        echo "Hotspot manager configured (SSID: $SSID, Country: $COUNTRY, WPA: $WPA_VERSION)."
         ;;
     *)
-        echo "Usage: $0 {on|off|toggle|status|info|country|password|ssid|qr|gui|set-country|set-password|set-ssid|setup}"
+        echo "Usage: $0 {on|off|toggle|status|info|country|security|password|ssid|qr|gui|set-security|set-country|set-password|set-ssid|setup}"
         exit 1
         ;;
 esac

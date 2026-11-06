@@ -13,6 +13,7 @@ Singleton {
     property bool inProgress: false
     property string ssid: "Lenovo IdeaPad Gaming 3"
     property string password: "archlinuxbyhafidz"
+    property string security: "WPA3 Transition"
 
     function checkActive(): void {
         if (!checkProc.running)
@@ -75,6 +76,10 @@ Singleton {
         function getPassword(): string {
             return root.password;
         }
+
+        function getSecurity(): string {
+            return root.security;
+        }
     }
 
     Process {
@@ -96,6 +101,9 @@ Singleton {
                 if (parts.length >= 2) {
                     root.ssid = parts[0];
                     root.password = parts[1];
+                    if (parts.length >= 3) {
+                        root.security = parts[2];
+                    }
                 }
             }
         }

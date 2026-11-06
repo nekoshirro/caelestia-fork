@@ -331,7 +331,7 @@ replacement = """        // Add provider
         RowButton {
             icon: "badge"
             text: Tr.tr("SSID: %1").arg(Hotspot.ssid)
-            subtext: Tr.tr("Password: %1").arg(Hotspot.password)
+            subtext: Tr.tr("Password: %1 • %2").arg(Hotspot.password).arg(Hotspot.security)
             trailingIcon: "edit"
             onClicked: Hotspot.openGui()
         }
