@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="bg-bal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#082b20"/>
+      <stop offset="100%" stop-color="#041610"/>
+    </linearGradient>
+    <linearGradient id="emerald-bal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6ee7b7"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <circle cx="24" cy="24" r="23" fill="url(#bg-bal)" stroke="#10b981" stroke-width="2"/>
+  <g transform="translate(24,24) scale(0.92)">
+    <path d="M 0 -3 C 6 -17 16 -15 15 -9 C 14 -4 4 0 0 0 Z" fill="url(#emerald-bal)"/>
+    <path d="M 3 0 C 17 6 15 16 9 15 C 4 14 0 4 0 0 Z" fill="url(#emerald-bal)"/>
+    <path d="M 0 3 C -6 17 -16 15 -15 9 C -14 4 -4 0 0 0 Z" fill="url(#emerald-bal)"/>
+    <path d="M -3 0 C -17 -6 -15 -16 -9 -15 C -4 -14 0 -4 0 0 Z" fill="url(#emerald-bal)"/>
+    <circle cx="0" cy="0" r="4.5" fill="#a7f3d0"/>
+    <circle cx="0" cy="0" r="2.2" fill="#065f46"/>
+  </g>
+</svg>

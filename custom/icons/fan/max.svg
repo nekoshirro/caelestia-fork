@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="bg-max" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#261038"/>
+      <stop offset="100%" stop-color="#12071c"/>
+    </linearGradient>
+    <linearGradient id="purple-max" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c084fc"/>
+      <stop offset="100%" stop-color="#7e22ce"/>
+    </linearGradient>
+    <linearGradient id="cyan-accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <circle cx="24" cy="24" r="23" fill="url(#bg-max)" stroke="#a855f7" stroke-width="2"/>
+  <g transform="translate(24,24) scale(0.92)">
+    <path d="M 0 -3 C 5 -18 14 -16 13 -10 C 12 -5 3 0 0 0 Z" fill="url(#purple-max)"/>
+    <path d="M 0 -3 C 5 -18 14 -16 13 -10 C 12 -5 3 0 0 0 Z" fill="url(#cyan-accent)" transform="rotate(60)"/>
+    <path d="M 0 -3 C 5 -18 14 -16 13 -10 C 12 -5 3 0 0 0 Z" fill="url(#purple-max)" transform="rotate(120)"/>
+    <path d="M 0 -3 C 5 -18 14 -16 13 -10 C 12 -5 3 0 0 0 Z" fill="url(#cyan-accent)" transform="rotate(180)"/>
+    <path d="M 0 -3 C 5 -18 14 -16 13 -10 C 12 -5 3 0 0 0 Z" fill="url(#purple-max)" transform="rotate(240)"/>
+    <path d="M 0 -3 C 5 -18 14 -16 13 -10 C 12 -5 3 0 0 0 Z" fill="url(#cyan-accent)" transform="rotate(300)"/>
+    <circle cx="0" cy="0" r="5" fill="#e9d5ff"/>
+    <circle cx="0" cy="0" r="2.5" fill="#581c87"/>
+  </g>
+</svg>

@@ -423,4 +423,16 @@ EOF
     udevadm control --reload-rules && udevadm trigger 2>/dev/null || true
 fi
 
+# 16. Caelestia Fan notification icons & binary
+if [ -n "$REPO_SRC" ]; then
+    if [ -d "$REPO_SRC/custom/icons/fan" ]; then
+        mkdir -p /usr/local/share/caelestia-fan/icons
+        cp -f "$REPO_SRC/custom/icons/fan/"*.svg /usr/local/share/caelestia-fan/icons/
+    fi
+    if [ -f "$REPO_SRC/custom/bin/caelestia-fan" ]; then
+        cp -f "$REPO_SRC/custom/bin/caelestia-fan" /usr/local/bin/caelestia-fan
+        chmod 755 /usr/local/bin/caelestia-fan
+    fi
+fi
+
 exit 0

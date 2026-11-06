@@ -325,7 +325,7 @@ fi
 # ------------------------------------------------------------------------------
 log "Deploying system scripts and pacman maintenance hooks..."
 
-sudo mkdir -p /usr/local/bin /usr/local/share/caelestia-livewall/qml-patches /etc/pacman.d/hooks
+sudo mkdir -p /usr/local/bin /usr/local/share/caelestia-livewall/qml-patches /usr/local/share/caelestia-fan/icons /etc/pacman.d/hooks
 
 # Scripts to /usr/local/bin
 for bin in caelestia-livewall caelestia-livewall-optimizer caelestia-hotspot caelestia-display caelestia-fan gnome-control-center patch-caelestia-customizations.sh sanitize-gnome-keyring configure-browser-defaults.py zapfast warp-cli; do
@@ -334,6 +334,11 @@ for bin in caelestia-livewall caelestia-livewall-optimizer caelestia-hotspot cae
         sudo chmod 755 "/usr/local/bin/$bin"
     fi
 done
+
+# Fan mode notification icons
+if [ -d "$SCRIPT_DIR/custom/icons/fan" ]; then
+    sudo cp -f "$SCRIPT_DIR/custom/icons/fan/"*.svg /usr/local/share/caelestia-fan/icons/
+fi
 
 # Symlinks
 sudo ln -sf /usr/local/bin/caelestia-livewall /usr/local/bin/livewall
