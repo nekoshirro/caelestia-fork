@@ -3,10 +3,48 @@
 # Uses create_ap (linux-wifi-hotspot) for concurrent Wi-Fi station + AP tethering
 set -euo pipefail
 
-SSID="Lenovo IdeaPad Gaming 3"
-PASSWORD="archlinuxbyhafidz"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/caelestia"
+CONFIG_FILE="$CONFIG_DIR/hotspot.json"
+CREATE_AP_CONF="/etc/create_ap.conf"
 PID_FILE="/run/caelestia-hotspot.pid"
 LOG_FILE="/tmp/caelestia-hotspot.log"
+
+DEFAULT_SSID="Lenovo IdeaPad Gaming 3"
+DEFAULT_PASS="archlinuxbyhafidz"
+
+load_credentials() {
+    SSID="$DEFAULT_SSID"
+    PASSWORD="$DEFAULT_PASS"
+
+    if [ -f "$CONFIG_FILE" ]; then
+        local s p
+        s=$(jq -r '.ssid // empty' "$CONFIG_FILE" 2>/dev/null || true)
+        p=$(jq -r '.password // empty' "$CONFIG_FILE" 2>/dev/null || true)
+        if [ -n "$s" ]; then SSID="$s"; fi
+        if [ -n "$p" ]; then PASSWORD="$p"; fi
+    elif [ -f "$CREATE_AP_CONF" ]; then
+        local s p
+        s=$(grep '^SSID=' "$CREATE_AP_CONF" 2>/dev/null | cut -d= -f2- || true)
+        p=$(grep '^PASSPHRASE=' "$CREATE_AP_CONF" 2>/dev/null | cut -d= -f2- || true)
+        if [ -n "$s" ] && [ "$s" != "MyAccessPoint" ]; then SSID="$s"; fi
+        if [ -n "$p" ] && [ "$p" != "12345678" ]; then PASSWORD="$p"; fi
+    fi
+}
+
+save_credentials() {
+    mkdir -p "$CONFIG_DIR"
+    cat <<EOF > "$CONFIG_FILE"
+{
+  "ssid": "$SSID",
+  "password": "$PASSWORD"
+}
+EOF
+    if [ -w "$CREATE_AP_CONF" ] || sudo -n true 2>/dev/null; then
+        sudo sed -i "s/^SSID=.*/SSID=$SSID/" "$CREATE_AP_CONF" 2>/dev/null || true
+        sudo sed -i "s/^PASSPHRASE=.*/PASSPHRASE=$PASSWORD/" "$CREATE_AP_CONF" 2>/dev/null || true
+        sudo sed -i "s/^COUNTRY=.*/COUNTRY=ID/" "$CREATE_AP_CONF" 2>/dev/null || true
+    fi
+}
 
 get_wifi_iface() {
     local iface
@@ -38,6 +76,8 @@ is_active() {
 }
 
 start_hotspot() {
+    load_credentials
+
     if is_active; then
         echo "Hotspot already active."
         return 0
@@ -54,10 +94,10 @@ start_hotspot() {
 
     if [ -n "$uplink_iface" ]; then
         # Share Internet from existing connection (wlo1, ethernet, etc.)
-        sudo create_ap --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" "$wifi_iface" "$uplink_iface" "$SSID" "$PASSWORD"
+        sudo create_ap --country ID --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" "$wifi_iface" "$uplink_iface" "$SSID" "$PASSWORD"
     else
         # Standalone AP without internet gateway
-        sudo create_ap --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" -n "$wifi_iface" "$SSID" "$PASSWORD"
+        sudo create_ap --country ID --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" -n "$wifi_iface" "$SSID" "$PASSWORD"
     fi
 
     # Wait up to 3 seconds for PID file / process to be ready
@@ -76,6 +116,7 @@ start_hotspot() {
         return 0
     else
         echo "Failed to start hotspot. Check $LOG_FILE" >&2
+        stop_hotspot >/dev/null 2>&1 || true
         return 1
     fi
 }
@@ -103,6 +144,42 @@ stop_hotspot() {
     echo "Hotspot stopped."
 }
 
+show_info() {
+    load_credentials
+    local status="Inactive"
+    if is_active; then
+        status="Active (Broadcasting)"
+    fi
+
+    echo "=================================================="
+    echo "  Caelestia Wi-Fi Hotspot (Tethering)"
+    echo "=================================================="
+    echo "  Status   : $status"
+    echo "  SSID     : $SSID"
+    echo "  Password : $PASSWORD"
+    echo "  Security : WPA2-Personal (PSK)"
+    echo "=================================================="
+    echo ""
+    echo "Scan this QR code with your phone camera to connect:"
+    echo ""
+    if command -v qrencode >/dev/null 2>&1; then
+        qrencode -t UTF8 "WIFI:S:$SSID;T:WPA;P:$PASSWORD;;"
+    else
+        echo "(Install qrencode to display terminal QR code)"
+    fi
+    echo ""
+}
+
+open_gui() {
+    load_credentials
+    if command -v wihotspot-gui >/dev/null 2>&1; then
+        nohup wihotspot-gui >/dev/null 2>&1 &
+    else
+        echo "wihotspot-gui is not installed." >&2
+        exit 1
+    fi
+}
+
 case "${1:-toggle}" in
     up|on|start)
         start_hotspot
@@ -126,11 +203,55 @@ case "${1:-toggle}" in
             exit 1
         fi
         ;;
+    info)
+        show_info
+        ;;
+    password)
+        load_credentials
+        echo "$PASSWORD"
+        ;;
+    ssid)
+        load_credentials
+        echo "$SSID"
+        ;;
+    qr)
+        load_credentials
+        qrencode -t UTF8 "WIFI:S:$SSID;T:WPA;P:$PASSWORD;;"
+        ;;
+    gui)
+        open_gui
+        ;;
+    get-config)
+        load_credentials
+        printf "%s\t%s\n" "$SSID" "$PASSWORD"
+        ;;
+    set-password)
+        if [ -z "${2:-}" ]; then
+            echo "Usage: $0 set-password <new_password>" >&2
+            exit 1
+        fi
+        load_credentials
+        PASSWORD="$2"
+        save_credentials
+        echo "Hotspot password updated to: $PASSWORD"
+        ;;
+    set-ssid)
+        if [ -z "${2:-}" ]; then
+            echo "Usage: $0 set-ssid <new_ssid>" >&2
+            exit 1
+        fi
+        load_credentials
+        SSID="$2"
+        save_credentials
+        echo "Hotspot SSID updated to: $SSID"
+        ;;
     setup)
+        load_credentials
+        save_credentials
         echo "Hotspot manager configured (SSID: $SSID)."
         ;;
     *)
-        echo "Usage: $0 {on|off|toggle|status|setup}"
+        echo "Usage: $0 {on|off|toggle|status|info|password|ssid|qr|gui|set-password|set-ssid|setup}"
         exit 1
         ;;
 esac

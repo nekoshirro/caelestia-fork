@@ -342,13 +342,43 @@ PageBase {
 
         // Add provider
         RowButton {
-            last: true
             icon: "add"
             text: Tr.tr("Add provider")
             onClicked: {
                 root.nState.editingVpnIndex = -1;
                 root.nState.openSubPage(4); // Add/edit provider sub-page
             }
+        }
+
+        // ---- Hotspot ---------------------------------------------------------
+        ToggleRow {
+            Layout.topMargin: Tokens.spacing.large
+            Layout.fillWidth: true
+            first: true
+            text: Tr.tr("Wi-Fi Hotspot")
+            subtext: Hotspot.active ? Tr.tr("Active (SSID: %1)").arg(Hotspot.ssid) : Tr.tr("Tethering inactive")
+            font: Tokens.font.body.medium
+            horizontalPadding: Tokens.padding.largeIncreased
+            checked: Hotspot.active
+            disabled: Hotspot.inProgress
+            onToggled: Hotspot.toggle()
+        }
+
+        RowButton {
+            icon: "badge"
+            text: Tr.tr("SSID: %1").arg(Hotspot.ssid)
+            subtext: Tr.tr("Password: %1").arg(Hotspot.password)
+            trailingIcon: "edit"
+            onClicked: Hotspot.openGui()
+        }
+
+        RowButton {
+            last: true
+            icon: "qr_code_2"
+            text: Tr.tr("Hotspot Settings & QR Code")
+            subtext: Tr.tr("Configure SSID, password and scan QR")
+            trailingIcon: "open_in_new"
+            onClicked: Hotspot.openGui()
         }
     }
 }

@@ -11,10 +11,21 @@ Singleton {
 
     property bool active: false
     property bool inProgress: false
+    property string ssid: "Lenovo IdeaPad Gaming 3"
+    property string password: "archlinuxbyhafidz"
 
     function checkActive(): void {
         if (!checkProc.running)
             checkProc.running = true;
+    }
+
+    function refreshConfig(): void {
+        if (!configProc.running)
+            configProc.running = true;
+    }
+
+    function openGui(): void {
+        Quickshell.execDetached(["caelestia-hotspot", "gui"]);
     }
 
     function toggle(): void {
@@ -56,6 +67,14 @@ Singleton {
         function toggle(): void {
             root.toggle();
         }
+
+        function getSsid(): string {
+            return root.ssid;
+        }
+
+        function getPassword(): string {
+            return root.password;
+        }
     }
 
     Process {
@@ -68,14 +87,30 @@ Singleton {
     }
 
     Process {
+        id: configProc
+
+        command: ["caelestia-hotspot", "get-config"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const parts = text.trim().split("\t");
+                if (parts.length >= 2) {
+                    root.ssid = parts[0];
+                    root.password = parts[1];
+                }
+            }
+        }
+    }
+
+    Process {
         id: upProc
 
         command: ["caelestia-hotspot", "on"]
         onExited: exitCode => {
             root.inProgress = false;
             root.checkActive();
+            root.refreshConfig();
             if (exitCode === 0) {
-                Toaster.toast(Tr.tr("Hotspot enabled"), Tr.tr("SSID: Lenovo IdeaPad Gaming 3"), "wifi_tethering");
+                Toaster.toast(Tr.tr("Hotspot enabled"), Tr.tr("SSID: %1").arg(root.ssid), "wifi_tethering");
             } else {
                 Toaster.toast(Tr.tr("Hotspot failed"), Tr.tr("Could not start tethering (Wi-Fi intact)"), "wifi_tethering_off", Toast.Error);
             }
@@ -103,10 +138,14 @@ Singleton {
         interval: 3000
         repeat: true
         running: true
-        onTriggered: root.checkActive()
+        onTriggered: {
+            root.checkActive();
+            root.refreshConfig();
+        }
     }
 
     Component.onCompleted: {
         checkActive();
+        refreshConfig();
     }
 }
