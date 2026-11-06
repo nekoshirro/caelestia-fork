@@ -11,38 +11,64 @@ LOG_FILE="/tmp/caelestia-hotspot.log"
 
 DEFAULT_SSID="Lenovo IdeaPad Gaming 3"
 DEFAULT_PASS="archlinuxbyhafidz"
+DEFAULT_COUNTRY="ID"
+
+get_country() {
+    local c=""
+    if [ -f "$CONFIG_FILE" ]; then
+        c=$(jq -r '.country // empty' "$CONFIG_FILE" 2>/dev/null || true)
+    fi
+    if [ -z "$c" ]; then
+        c=$(iw reg get 2>/dev/null | awk '$1=="country"{print substr($2, 1, 2)}' | grep -v '00' | head -n1 || true)
+    fi
+    if [ -z "$c" ] && [ -f /etc/conf.d/wireless-regdom ]; then
+        c=$(grep -E '^WIRELESS_REGDOM=' /etc/conf.d/wireless-regdom 2>/dev/null | cut -d'"' -f2 || true)
+    fi
+    if [ -z "$c" ] && [ -f "$CREATE_AP_CONF" ]; then
+        c=$(grep '^COUNTRY=' "$CREATE_AP_CONF" 2>/dev/null | cut -d= -f2- || true)
+    fi
+    echo "${c:-$DEFAULT_COUNTRY}"
+}
 
 load_credentials() {
     SSID="$DEFAULT_SSID"
     PASSWORD="$DEFAULT_PASS"
+    COUNTRY=$(get_country)
 
     if [ -f "$CONFIG_FILE" ]; then
-        local s p
+        local s p c
         s=$(jq -r '.ssid // empty' "$CONFIG_FILE" 2>/dev/null || true)
         p=$(jq -r '.password // empty' "$CONFIG_FILE" 2>/dev/null || true)
+        c=$(jq -r '.country // empty' "$CONFIG_FILE" 2>/dev/null || true)
         if [ -n "$s" ]; then SSID="$s"; fi
         if [ -n "$p" ]; then PASSWORD="$p"; fi
+        if [ -n "$c" ]; then COUNTRY="$c"; fi
     elif [ -f "$CREATE_AP_CONF" ]; then
-        local s p
+        local s p c
         s=$(grep '^SSID=' "$CREATE_AP_CONF" 2>/dev/null | cut -d= -f2- || true)
         p=$(grep '^PASSPHRASE=' "$CREATE_AP_CONF" 2>/dev/null | cut -d= -f2- || true)
+        c=$(grep '^COUNTRY=' "$CREATE_AP_CONF" 2>/dev/null | cut -d= -f2- || true)
         if [ -n "$s" ] && [ "$s" != "MyAccessPoint" ]; then SSID="$s"; fi
         if [ -n "$p" ] && [ "$p" != "12345678" ]; then PASSWORD="$p"; fi
+        if [ -n "$c" ]; then COUNTRY="$c"; fi
     fi
 }
 
 save_credentials() {
     mkdir -p "$CONFIG_DIR"
+    local c
+    c="${COUNTRY:-$(get_country)}"
     cat <<EOF > "$CONFIG_FILE"
 {
   "ssid": "$SSID",
-  "password": "$PASSWORD"
+  "password": "$PASSWORD",
+  "country": "$c"
 }
 EOF
     if [ -w "$CREATE_AP_CONF" ] || sudo -n true 2>/dev/null; then
         sudo sed -i "s/^SSID=.*/SSID=$SSID/" "$CREATE_AP_CONF" 2>/dev/null || true
         sudo sed -i "s/^PASSPHRASE=.*/PASSPHRASE=$PASSWORD/" "$CREATE_AP_CONF" 2>/dev/null || true
-        sudo sed -i "s/^COUNTRY=.*/COUNTRY=ID/" "$CREATE_AP_CONF" 2>/dev/null || true
+        sudo sed -i "s/^COUNTRY=.*/COUNTRY=$c/" "$CREATE_AP_CONF" 2>/dev/null || true
     fi
 }
 
@@ -94,10 +120,10 @@ start_hotspot() {
 
     if [ -n "$uplink_iface" ]; then
         # Share Internet from existing connection (wlo1, ethernet, etc.)
-        sudo create_ap --country ID --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" "$wifi_iface" "$uplink_iface" "$SSID" "$PASSWORD"
+        sudo create_ap --country "$COUNTRY" --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" "$wifi_iface" "$uplink_iface" "$SSID" "$PASSWORD"
     else
         # Standalone AP without internet gateway
-        sudo create_ap --country ID --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" -n "$wifi_iface" "$SSID" "$PASSWORD"
+        sudo create_ap --country "$COUNTRY" --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" -n "$wifi_iface" "$SSID" "$PASSWORD"
     fi
 
     # Wait up to 3 seconds for PID file / process to be ready
@@ -157,6 +183,7 @@ show_info() {
     echo "  Status   : $status"
     echo "  SSID     : $SSID"
     echo "  Password : $PASSWORD"
+    echo "  Country  : $COUNTRY"
     echo "  Security : WPA2-Personal (PSK)"
     echo "=================================================="
     echo ""
@@ -206,6 +233,10 @@ case "${1:-toggle}" in
     info)
         show_info
         ;;
+    country)
+        load_credentials
+        echo "$COUNTRY"
+        ;;
     password)
         load_credentials
         echo "$PASSWORD"
@@ -224,6 +255,24 @@ case "${1:-toggle}" in
     get-config)
         load_credentials
         printf "%s\t%s\n" "$SSID" "$PASSWORD"
+        ;;
+    set-country)
+        if [ -z "${2:-}" ]; then
+            echo "Usage: $0 set-country <ISO_COUNTRY_CODE>" >&2
+            echo "Example: $0 set-country TW (Taiwan), $0 set-country ID (Indonesia)" >&2
+            exit 1
+        fi
+        new_c=$(echo "$2" | tr '[:lower:]' '[:upper:]')
+        load_credentials
+        COUNTRY="$new_c"
+        save_credentials
+        if [ -f /etc/conf.d/wireless-regdom ] && ( [ -w /etc/conf.d/wireless-regdom ] || sudo -n true 2>/dev/null ); then
+            sudo sed -i "s/^WIRELESS_REGDOM=.*/WIRELESS_REGDOM=\"$new_c\"/" /etc/conf.d/wireless-regdom 2>/dev/null || true
+        fi
+        if sudo -n true 2>/dev/null; then
+            sudo iw reg set "$new_c" 2>/dev/null || true
+        fi
+        echo "Regulatory country updated to: $new_c"
         ;;
     set-password)
         if [ -z "${2:-}" ]; then
@@ -248,10 +297,10 @@ case "${1:-toggle}" in
     setup)
         load_credentials
         save_credentials
-        echo "Hotspot manager configured (SSID: $SSID)."
+        echo "Hotspot manager configured (SSID: $SSID, Country: $COUNTRY)."
         ;;
     *)
-        echo "Usage: $0 {on|off|toggle|status|info|password|ssid|qr|gui|set-password|set-ssid|setup}"
+        echo "Usage: $0 {on|off|toggle|status|info|country|password|ssid|qr|gui|set-country|set-password|set-ssid|setup}"
         exit 1
         ;;
 esac
