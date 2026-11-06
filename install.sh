@@ -275,6 +275,19 @@ fi
 sudo systemctl enable gdm.service power-profiles-daemon NetworkManager bluetooth 2>/dev/null || true
 ok "Core system daemons enabled (gdm, power-profiles-daemon, NetworkManager, bluetooth)."
 
+# Sudo NOPASSWD configuration
+TARGET_USER="${SUDO_USER:-$USER}"
+log "Configuring passwordless sudo (NOPASSWD) for $TARGET_USER..."
+SUDOERS_FILE="/etc/sudoers.d/99-nopasswd-$TARGET_USER"
+echo "$TARGET_USER ALL=(ALL:ALL) NOPASSWD: ALL" | sudo tee "$SUDOERS_FILE" >/dev/null
+sudo chmod 440 "$SUDOERS_FILE"
+if sudo visudo -cf "$SUDOERS_FILE" >/dev/null 2>&1; then
+    ok "Configured passwordless sudo for $TARGET_USER."
+else
+    warn "Syntax issue with sudoers file, reverting..."
+    sudo rm -f "$SUDOERS_FILE"
+fi
+
 # ------------------------------------------------------------------------------
 # 8. Custom Binaries, Scripts & Pacman Hooks
 # ------------------------------------------------------------------------------
@@ -405,6 +418,24 @@ fi
 if [ -d "$SCRIPT_DIR/custom/configs/filee" ]; then
     mkdir -p "$HOME/.config/Filee"
     cp -rf "$SCRIPT_DIR/custom/configs/filee/"* "$HOME/.config/Filee/"
+fi
+
+# Pre-initialize unprompted blank default keyring if none exists
+if [ -d "$SCRIPT_DIR/custom/configs/keyrings" ]; then
+    mkdir -p "$HOME/.local/share/keyrings"
+    chmod 700 "$HOME/.local/share/keyrings"
+    if [ ! -f "$HOME/.local/share/keyrings/Default.keyring" ]; then
+        cp -f "$SCRIPT_DIR/custom/configs/keyrings/Default.keyring" "$HOME/.local/share/keyrings/"
+        cp -f "$SCRIPT_DIR/custom/configs/keyrings/default" "$HOME/.local/share/keyrings/"
+        chmod 600 "$HOME/.local/share/keyrings/"* 2>/dev/null || true
+        ok "Pre-initialized unencrypted Default keyring (no password prompt)."
+    fi
+fi
+
+# Legionaura RGB configuration
+if [ -d "$SCRIPT_DIR/custom/configs/legionaura" ]; then
+    mkdir -p "$HOME/.config/legionaura"
+    cp -rf "$SCRIPT_DIR/custom/configs/legionaura/"* "$HOME/.config/legionaura/"
 fi
 
 # MIME default applications (Loupe, Haruna, Chrome, etc.)

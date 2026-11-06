@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "effect": "wave",
+  "speed": 4,
+  "brightness": 2,
+  "waveDir": "ltr",
+  "zones": [
+    "000000",
+    "000000",
+    "58fb4e",
+    "d92a84"
+  ]
+}
