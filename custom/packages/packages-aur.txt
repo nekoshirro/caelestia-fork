@@ -21,7 +21,6 @@ payload-dumper-go-bin
 
 # Media, Wallpapers & Audio Control
 mpvpaper
-mpv-gallery-view-git
 pwvucontrol
 
 # Hardware & RGB Control

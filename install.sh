@@ -398,6 +398,12 @@ if [ -d "$SCRIPT_DIR/wallpapers/Static" ]; then
     cp -rn "$SCRIPT_DIR/wallpapers/Static/"* "$HOME/Pictures/Wallpapers/Static/" 2>/dev/null || true
 fi
 
+# Seed initial default wallpaper (rezen.png) if state not set
+mkdir -p "$HOME/.local/state/caelestia/wallpaper"
+if [ ! -f "$HOME/.local/state/caelestia/wallpaper/path.txt" ] && [ -f "$HOME/Pictures/Wallpapers/Static/rezen.png" ]; then
+    echo "$HOME/Pictures/Wallpapers/Static/rezen.png" > "$HOME/.local/state/caelestia/wallpaper/path.txt"
+fi
+
 log "Pregenerating live wallpaper thumbnails..."
 /usr/local/bin/caelestia-livewall pregenerate 2>/dev/null || true
 ok "Wallpapers deployed and thumbnails generated."
@@ -459,11 +465,14 @@ echo "       Installation & Setup Completed Successfully!                  "
 echo "====================================================================="
 echo -e "${RESET}"
 echo -e "Summary of configured features:"
-echo -e " • ${BOLD}Caelestia Shell${RESET}: Custom build with live video wallpaper support"
+echo -e " • ${BOLD}Caelestia Shell${RESET}: Custom build with live video wallpaper support & quick toggles"
+echo -e " • ${BOLD}Default Media Stack${RESET}: Loupe (image viewer) & Haruna (video player) configured as default MIME"
+echo -e " • ${BOLD}Wi-Fi Hotspot${RESET}: create_ap concurrent tethering with WPA3 Transition & Status bar indicator"
+echo -e " • ${BOLD}Hardware & Audio${RESET}: Legionaura RGB controller & EasyEffects audio tuning with LSP plugins"
 echo -e " • ${BOLD}Live Wallpaper Engine${RESET}: mpvpaper hardware-accelerated, thumbnails pregenerated"
 echo -e " • ${BOLD}Third-Party Apps${RESET}: Antigravity, ZapFast, Brave, Chrome, Filee, Craft Suite, Telegram"
-echo -e " • ${BOLD}Performance & Anti-OOM${RESET}: Swappiness 100, full CPU thread build flags"
+echo -e " • ${BOLD}Performance & Anti-OOM${RESET}: Swappiness 100, power-profiles-daemon, full CPU thread build flags"
 echo -e " • ${BOLD}Fonts${RESET}: Google Sans Flex, MS Fonts, JetBrains Mono, Cascadia Code Nerd"
 echo -e " • ${BOLD}Filee${RESET}: Background converter service & radial menu shortcut ready"
-echo -e " • ${BOLD}Wallpapers${RESET}: 10 animated video wallpapers restored to ~/Pictures/Wallpapers/Animated\n"
+echo -e " • ${BOLD}Wallpapers${RESET}: 10 animated video wallpapers + 4K Static wallpaper (rezen.png) deployed\n"
 echo -e "Tip: You can change live wallpapers anytime with ${CYAN}SUPER + SHIFT + W${RESET} or via Caelestia launcher!\n"

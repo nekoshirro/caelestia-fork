@@ -369,18 +369,27 @@ fi
 
 # 14. Hotspot status bar icon & network popout integration
 STATUS_ICONS_QML="/etc/xdg/quickshell/caelestia/modules/bar/components/StatusIcons.qml"
-if [ -f "$STATUS_ICONS_QML" ] && ! grep -q 'roleValue: "hotspot"' "$STATUS_ICONS_QML"; then
-    cp -f /home/hafidz/Projects/caelestia-fork/modules/bar/components/StatusIcons.qml "$STATUS_ICONS_QML"
-fi
-
 NETWORK_POPOUT_QML="/etc/xdg/quickshell/caelestia/modules/bar/popouts/Network.qml"
-if [ -f "$NETWORK_POPOUT_QML" ] && ! grep -q 'Hotspot.active' "$NETWORK_POPOUT_QML"; then
-    cp -f /home/hafidz/Projects/caelestia-fork/modules/bar/popouts/Network.qml "$NETWORK_POPOUT_QML"
-fi
-
 BAR_STATUS_ICONS_QML="/etc/xdg/quickshell/caelestia/modules/nexus/pages/panels/taskbar/BarStatusIcons.qml"
-if [ -f "$BAR_STATUS_ICONS_QML" ] && ! grep -q 'hotspot: Tr.tr("Hotspot")' "$BAR_STATUS_ICONS_QML"; then
-    cp -f /home/hafidz/Projects/caelestia-fork/modules/nexus/pages/panels/taskbar/BarStatusIcons.qml "$BAR_STATUS_ICONS_QML"
+
+REPO_SRC=""
+for cand in "${SCRIPT_DIR:-}" "$(pwd)" "/home/${SUDO_USER:-hafidz}/Projects/caelestia-fork" "/home/hafidz/Projects/caelestia-fork"; do
+    if [ -f "$cand/modules/bar/components/StatusIcons.qml" ]; then
+        REPO_SRC="$cand"
+        break
+    fi
+done
+
+if [ -n "$REPO_SRC" ]; then
+    if [ -f "$STATUS_ICONS_QML" ] && ! grep -q 'roleValue: "hotspot"' "$STATUS_ICONS_QML"; then
+        cp -f "$REPO_SRC/modules/bar/components/StatusIcons.qml" "$STATUS_ICONS_QML"
+    fi
+    if [ -f "$NETWORK_POPOUT_QML" ] && ! grep -q 'Hotspot.active' "$NETWORK_POPOUT_QML"; then
+        cp -f "$REPO_SRC/modules/bar/popouts/Network.qml" "$NETWORK_POPOUT_QML"
+    fi
+    if [ -f "$BAR_STATUS_ICONS_QML" ] && ! grep -q 'hotspot: Tr.tr("Hotspot")' "$BAR_STATUS_ICONS_QML"; then
+        cp -f "$REPO_SRC/modules/nexus/pages/panels/taskbar/BarStatusIcons.qml" "$BAR_STATUS_ICONS_QML"
+    fi
 fi
 
 # 15. Lenovo RGB keyboard udev rules
