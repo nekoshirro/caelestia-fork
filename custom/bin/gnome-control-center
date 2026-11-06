@@ -1,0 +1,4 @@
+#!/bin/sh
+# Wrapper to allow GNOME Control Center (Settings) to run seamlessly under Hyprland / Caelestia
+export XDG_CURRENT_DESKTOP=GNOME
+exec /usr/bin/gnome-control-center "$@"

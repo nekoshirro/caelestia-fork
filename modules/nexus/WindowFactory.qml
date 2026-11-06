@@ -25,6 +25,7 @@ Singleton {
         FloatingWindow {
             id: win
 
+            visible: true
             color: Colours.tPalette.m3surface
             surfaceFormat.opaque: false
 
@@ -39,16 +40,16 @@ Singleton {
             minimumSize.width: contentItem.Tokens.sizes.nexus.minWidth
             minimumSize.height: contentItem.Tokens.sizes.nexus.minHeight
 
-            contentItem.Config.screen: screen.name
-            contentItem.Tokens.screen: screen.name
+            contentItem.Config.screen: screen ? screen.name : (Quickshell.screens[0]?.name ?? "")
+            contentItem.Tokens.screen: screen ? screen.name : (Quickshell.screens[0]?.name ?? "")
 
-            title: Tr.tr("Nexus — %1").arg(PageRegistry.pages[nexus.nState.currentPageIdx].label)
+            title: Tr.tr("Nexus — %1").arg(PageRegistry.pages[nexus.nState.currentPageIdx]?.label ?? "")
 
             Nexus {
                 id: nexus
 
                 anchors.fill: parent
-                nState.screen: win.screen
+                nState.screen: win.screen ?? Quickshell.screens[0]
                 nState.isWindow: true
                 onClose: win.destroy()
             }
