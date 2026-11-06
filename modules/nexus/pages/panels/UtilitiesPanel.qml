@@ -111,6 +111,14 @@ PageBase {
         }
 
         ToggleRow {
+            text: Tr.tr("Dark mode")
+            subtext: Tr.tr("Toggle between light and dark theme")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("darkMode")
+            onToggled: root.setToggleOn("darkMode", checked)
+        }
+
+        ToggleRow {
             text: Tr.tr("Settings")
             subtext: Tr.tr("Open the settings window")
             disabled: !Config.utilities.cards.quickToggles

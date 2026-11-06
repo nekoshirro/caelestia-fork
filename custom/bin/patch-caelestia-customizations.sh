@@ -191,4 +191,81 @@ if [ -f "/usr/share/applications/mpv.desktop" ]; then
     fi
 fi
 
+# 12. Quick Toggles - Add darkMode toggle to Toggles.qml and UtilitiesPanel.qml
+TOGGLES_QML="/etc/xdg/quickshell/caelestia/modules/utilities/cards/Toggles.qml"
+if [ -f "$TOGGLES_QML" ] && ! grep -q 'roleValue: "darkMode"' "$TOGGLES_QML"; then
+    python3 -c '
+with open("/etc/xdg/quickshell/caelestia/modules/utilities/cards/Toggles.qml", "r") as f:
+    c = f.read()
+target = """                DelegateChoice {
+                    roleValue: "mic"
+                    delegate: Toggle {
+                        icon: "mic"
+                        checked: !Audio.sourceMuted
+                        onClicked: {
+                            const audio = Audio.source?.audio;
+                            if (audio)
+                                audio.muted = !audio.muted;
+                        }
+                    }
+                }"""
+replacement = """                DelegateChoice {
+                    roleValue: "mic"
+                    delegate: Toggle {
+                        icon: "mic"
+                        checked: !Audio.sourceMuted
+                        onClicked: {
+                            const audio = Audio.source?.audio;
+                            if (audio)
+                                audio.muted = !audio.muted;
+                        }
+                    }
+                }
+                DelegateChoice {
+                    roleValue: "darkMode"
+                    delegate: Toggle {
+                        icon: Colours.light ? "light_mode" : "dark_mode"
+                        checked: !Colours.light
+                        onClicked: Colours.setMode(Colours.light ? "dark" : "light")
+                    }
+                }"""
+if target in c:
+    with open("/etc/xdg/quickshell/caelestia/modules/utilities/cards/Toggles.qml", "w") as f:
+        f.write(c.replace(target, replacement, 1))
+'
+fi
+
+PANEL_QML="/etc/xdg/quickshell/caelestia/modules/nexus/pages/panels/UtilitiesPanel.qml"
+if [ -f "$PANEL_QML" ] && ! grep -q 'isToggleOn("darkMode")' "$PANEL_QML"; then
+    python3 -c '
+with open("/etc/xdg/quickshell/caelestia/modules/nexus/pages/panels/UtilitiesPanel.qml", "r") as f:
+    c = f.read()
+target = """        ToggleRow {
+            text: Tr.tr("Microphone")
+            subtext: Tr.tr("Mute or unmute the default source")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("mic")
+            onToggled: root.setToggleOn("mic", checked)
+        }"""
+replacement = """        ToggleRow {
+            text: Tr.tr("Microphone")
+            subtext: Tr.tr("Mute or unmute the default source")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("mic")
+            onToggled: root.setToggleOn("mic", checked)
+        }
+
+        ToggleRow {
+            text: Tr.tr("Dark mode")
+            subtext: Tr.tr("Toggle between light and dark theme")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("darkMode")
+            onToggled: root.setToggleOn("darkMode", checked)
+        }"""
+if target in c:
+    with open("/etc/xdg/quickshell/caelestia/modules/nexus/pages/panels/UtilitiesPanel.qml", "w") as f:
+        f.write(c.replace(target, replacement, 1))
+'
+fi
+
 exit 0

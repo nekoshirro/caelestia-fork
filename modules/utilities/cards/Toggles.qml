@@ -110,6 +110,14 @@ StyledRect {
                     }
                 }
                 DelegateChoice {
+                    roleValue: "darkMode"
+                    delegate: Toggle {
+                        icon: Colours.light ? "light_mode" : "dark_mode"
+                        checked: !Colours.light
+                        onClicked: Colours.setMode(Colours.light ? "dark" : "light")
+                    }
+                }
+                DelegateChoice {
                     roleValue: "settings"
                     delegate: Toggle {
                         icon: "settings"
