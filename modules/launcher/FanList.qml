@@ -10,6 +10,7 @@ import Caelestia.Services
 import qs.components
 import qs.components.controls
 import qs.services
+import qs.utils
 
 Item {
     id: root
@@ -19,7 +20,8 @@ Item {
     required property var panels
     required property var content
 
-    property string currentProfile: "balanced"
+    property string currentMode: "balanced"
+    property string lastHardwareProfile: ""
 
     function decrementCurrentIndex(): void {
         listView.decrementCurrentIndex();
@@ -49,11 +51,7 @@ Item {
             desc: Tr.tr("Silent Eco"),
             ledShort: Tr.tr("Blue LED"),
             icon: "volume_off",
-            profile: "low-power",
-            accent: Colours.palette.m3secondary,
-            onAccent: Colours.palette.m3onSecondary,
-            container: Colours.palette.m3secondaryContainer,
-            onContainer: Colours.palette.m3onSecondaryContainer
+            profile: "low-power"
         },
         {
             id: "balanced",
@@ -62,11 +60,7 @@ Item {
             desc: Tr.tr("Standard"),
             ledShort: Tr.tr("White LED"),
             icon: "balance",
-            profile: "balanced",
-            accent: Colours.palette.m3primary,
-            onAccent: Colours.palette.m3onPrimary,
-            container: Colours.palette.m3primaryContainer,
-            onContainer: Colours.palette.m3onPrimaryContainer
+            profile: "balanced"
         },
         {
             id: "performance",
@@ -75,11 +69,7 @@ Item {
             desc: Tr.tr("Aggressive"),
             ledShort: Tr.tr("Red LED"),
             icon: "speed",
-            profile: "performance",
-            accent: Colours.palette.m3tertiary,
-            onAccent: Colours.palette.m3onTertiary,
-            container: Colours.palette.m3tertiaryContainer,
-            onContainer: Colours.palette.m3onTertiaryContainer
+            profile: "performance"
         },
         {
             id: "max",
@@ -88,11 +78,7 @@ Item {
             desc: Tr.tr("Turbo Fans"),
             ledShort: Tr.tr("Full RPM"),
             icon: "cyclone",
-            profile: "max",
-            accent: Colours.palette.m3error,
-            onAccent: Colours.palette.m3onError,
-            container: Colours.palette.m3errorContainer,
-            onContainer: Colours.palette.m3onErrorContainer
+            profile: "max"
         },
         {
             id: "dust",
@@ -101,24 +87,14 @@ Item {
             desc: Tr.tr("Dust Pulse"),
             ledShort: Tr.tr("Air Pulse"),
             icon: "cleaning_services",
-            profile: "dust",
-            accent: Colours.palette.m3success,
-            onAccent: Colours.palette.m3onSuccess,
-            container: Colours.palette.m3successContainer,
-            onContainer: Colours.palette.m3onSuccessContainer
+            profile: "dust"
         }
     ]
-
-    function isModeActive(item: var): bool {
-        if (!item)
-            return false;
-        return item.profile === root.currentProfile;
-    }
 
     function syncActiveIndex(): void {
         for (let i = 0; i < listView.count; i++) {
             const m = listView.model[i];
-            if (m && m.profile === root.currentProfile) {
+            if (m && m.id === root.currentMode) {
                 listView.currentIndex = i;
                 return;
             }
@@ -137,14 +113,41 @@ Item {
     }
 
     FileView {
+        id: modeStateWatcher
+
+        path: `${Paths.state}/fan_mode`
+        printErrors: false
+        onLoaded: {
+            const m = text().trim();
+            if (m && m.length > 0) {
+                root.currentMode = m;
+                root.syncActiveIndex();
+            }
+        }
+        onLoadFailed: {
+            profileWatcher.reload();
+        }
+    }
+
+    FileView {
         id: profileWatcher
 
         path: "/sys/firmware/acpi/platform_profile"
         printErrors: false
         onLoaded: {
-            root.currentProfile = text().trim();
-            if (listView.currentIndex === -1 || !root.queryText)
-                root.syncActiveIndex();
+            const p = text().trim();
+            if (p !== root.lastHardwareProfile) {
+                root.lastHardwareProfile = p;
+                if (!modeStateWatcher.loaded || root.currentMode === "quiet" || root.currentMode === "balanced" || (root.currentMode === "performance" && p !== "performance")) {
+                    if (p === "low-power")
+                        root.currentMode = "quiet";
+                    else if (p === "performance")
+                        root.currentMode = "performance";
+                    else
+                        root.currentMode = "balanced";
+                    root.syncActiveIndex();
+                }
+            }
         }
     }
 
@@ -152,7 +155,10 @@ Item {
         interval: 1500
         running: root.screenState?.launcher ?? false
         repeat: true
-        onTriggered: profileWatcher.reload()
+        onTriggered: {
+            modeStateWatcher.reload();
+            profileWatcher.reload();
+        }
     }
 
     Item {
@@ -210,7 +216,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "memory"
                         color: Colours.palette.m3primary
-                        fontStyle: Tokens.font.icon.extraSmall
+                        fontStyle: Tokens.font.icon.builders.small.scale(0.8).build()
                     }
 
                     StyledText {
@@ -236,8 +242,8 @@ Item {
                     MaterialIcon {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "videogame_asset"
-                        color: Colours.palette.m3tertiary
-                        fontStyle: Tokens.font.icon.extraSmall
+                        color: Colours.palette.m3primary
+                        fontStyle: Tokens.font.icon.builders.small.scale(0.8).build()
                     }
 
                     StyledText {
@@ -254,6 +260,7 @@ Item {
     ListView {
         id: listView
 
+        highlight: null
         anchors.top: header.bottom
         anchors.topMargin: Tokens.spacing.small
         anchors.left: parent.left
@@ -282,7 +289,7 @@ Item {
 
         delegate: FanItem {
             screenState: root.screenState
-            currentProfile: root.currentProfile
+            currentMode: root.currentMode
         }
 
         onModelChanged: {
@@ -290,19 +297,18 @@ Item {
                 currentIndex = 0;
         }
 
-        CustomMouseArea {
-            function onWheel(event: WheelEvent): void {
+        WheelHandler {
+            onWheel: event => {
                 if (event.angleDelta.y > 0 || event.angleDelta.x < 0)
                     listView.decrementCurrentIndex();
                 else if (event.angleDelta.y < 0 || event.angleDelta.x > 0)
                     listView.incrementCurrentIndex();
             }
-
-            anchors.fill: parent
         }
     }
 
     Component.onCompleted: {
+        modeStateWatcher.reload();
         profileWatcher.reload();
         syncActiveIndex();
     }

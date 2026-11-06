@@ -13,6 +13,8 @@ from pathlib import Path
 
 PROFILE_PATH = Path("/sys/firmware/acpi/platform_profile")
 CHOICES_PATH = Path("/sys/firmware/acpi/platform_profile_choices")
+STATE_DIR = Path.home() / ".local/state/caelestia"
+STATE_FILE = STATE_DIR / "fan_mode"
 
 
 def get_fan_mode_path() -> Path | None:
@@ -45,7 +47,7 @@ def write_sysfs(path: Path, value: str) -> bool:
 
     try:
         res = subprocess.run(
-            ["sudo", "tee", str(path)],
+            ["sudo", "-n", "tee", str(path)],
             input=val_bytes,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
@@ -54,6 +56,14 @@ def write_sysfs(path: Path, value: str) -> bool:
     except Exception as e:
         print(f"Error writing to {path}: {e}", file=sys.stderr)
         return False
+
+
+def save_state(mode: str) -> None:
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        STATE_FILE.write_text(mode.strip() + "\n")
+    except Exception as e:
+        print(f"Failed to save fan mode state: {e}", file=sys.stderr)
 
 
 def get_current_profile() -> str:
@@ -85,25 +95,7 @@ def get_temperatures() -> dict[str, str]:
     return temps
 
 
-ICON_DIR = Path("/usr/local/share/caelestia-fan/icons")
-
-FALLBACK_ICONS = {
-    "quiet": "power-profile-power-saver-symbolic",
-    "balanced": "power-profile-balanced-symbolic",
-    "performance": "power-profile-performance-symbolic",
-    "max": "sensors-fan-symbolic",
-    "dust": "sensors-fan-symbolic",
-}
-
-
-def get_icon(mode_key: str) -> str:
-    svg_file = ICON_DIR / f"{mode_key}.svg"
-    if svg_file.exists():
-        return str(svg_file)
-    return FALLBACK_ICONS.get(mode_key, "sensors-fan-symbolic")
-
-
-def notify(title: str, message: str, mode: str = "performance"):
+def notify(title: str, message: str):
     temps = get_temperatures()
     temp_str = ""
     if "CPU" in temps or "GPU" in temps:
@@ -111,9 +103,8 @@ def notify(title: str, message: str, mode: str = "performance"):
         g = temps.get("GPU", "N/A")
         temp_str = f"\nThermal status: CPU {c} | GPU {g}"
 
-    # Do not pass static image file to -i so Caelestia NotificationServer
-    # automatically renders the dynamic Material You MaterialIcon (Material Symbols)
-    # tinted with the active wallpaper-derived theme colors!
+    # Do not pass -i so Caelestia NotificationServer / NotificationItem automatically
+    # resolves the corresponding Material Symbol from Icons.qml tinted with dynamic Material You!
     subprocess.run(
         ["notify-send", "-a", "Caelestia Fan", title, f"{message}{temp_str}"],
         stdout=subprocess.DEVNULL,
@@ -126,10 +117,10 @@ def set_quiet():
     fan_path = get_fan_mode_path()
     if fan_path:
         write_sysfs(fan_path, "0")
+    save_state("quiet")
     notify(
         "Fan Mode: Quiet (Silent Cooling)",
         "Low power limits applied with silent fan curves. Power LED: Blue.",
-        mode="quiet",
     )
 
 
@@ -138,10 +129,10 @@ def set_balanced():
     fan_path = get_fan_mode_path()
     if fan_path:
         write_sysfs(fan_path, "1")
+    save_state("balanced")
     notify(
         "Fan Mode: Balanced (Standard Profile)",
         "Standard balanced cooling curve applied. Power LED: White.",
-        mode="balanced",
     )
 
 
@@ -150,10 +141,10 @@ def set_performance():
     fan_path = get_fan_mode_path()
     if fan_path:
         write_sysfs(fan_path, "4")
+    save_state("performance")
     notify(
         "Fan Mode: Performance (Aggressive Cooling)",
         "Maximum system performance with aggressive high-speed fans. Power LED: Red.",
-        mode="performance",
     )
 
 
@@ -162,10 +153,10 @@ def set_maximum():
     fan_path = get_fan_mode_path()
     if fan_path:
         write_sysfs(fan_path, "4")
+    save_state("max")
     notify(
         "Fan Mode: Maximum Dissipation (Turbo Fans)",
         "Forced maximum thermal dissipation for intensive workloads.",
-        mode="max",
     )
 
 
@@ -173,10 +164,10 @@ def set_dust_cleaning():
     fan_path = get_fan_mode_path()
     if fan_path:
         write_sysfs(fan_path, "2")
+        save_state("dust")
         notify(
             "Fan Mode: Dust Cleaning",
             "Hardware fan pulse cycle triggered to clear accumulated dust.",
-            mode="dust",
         )
     else:
         print("Hardware EC dust cleaning is not supported on this device.", file=sys.stderr)

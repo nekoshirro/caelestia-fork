@@ -5,7 +5,6 @@ import Quickshell
 import Caelestia.Config
 import Caelestia.I18n
 import qs.components
-import qs.components.effects
 import qs.services
 
 Item {
@@ -13,57 +12,15 @@ Item {
 
     required property var modelData
     required property var screenState
-    required property string currentProfile
+    required property string currentMode
 
     readonly property bool isCurrent: ListView.isCurrentItem ?? false
-    readonly property bool isActive: modelData?.profile === currentProfile
-
-    readonly property color accentColor: {
-        switch (modelData?.id) {
-        case "quiet": return Colours.palette.m3secondary;
-        case "balanced": return Colours.palette.m3primary;
-        case "performance": return Colours.palette.m3tertiary;
-        case "max": return Colours.palette.m3error;
-        case "dust": return Colours.palette.m3success;
-        default: return Colours.palette.m3primary;
-        }
-    }
-
-    readonly property color onAccentColor: {
-        switch (modelData?.id) {
-        case "quiet": return Colours.palette.m3onSecondary;
-        case "balanced": return Colours.palette.m3onPrimary;
-        case "performance": return Colours.palette.m3onTertiary;
-        case "max": return Colours.palette.m3onError;
-        case "dust": return Colours.palette.m3onSuccess;
-        default: return Colours.palette.m3onPrimary;
-        }
-    }
-
-    readonly property color containerColor: {
-        switch (modelData?.id) {
-        case "quiet": return Colours.palette.m3secondaryContainer;
-        case "balanced": return Colours.palette.m3primaryContainer;
-        case "performance": return Colours.palette.m3tertiaryContainer;
-        case "max": return Colours.palette.m3errorContainer;
-        case "dust": return Colours.palette.m3successContainer;
-        default: return Colours.palette.m3primaryContainer;
-        }
-    }
-
-    readonly property color onContainerColor: {
-        switch (modelData?.id) {
-        case "quiet": return Colours.palette.m3onSecondaryContainer;
-        case "balanced": return Colours.palette.m3onPrimaryContainer;
-        case "performance": return Colours.palette.m3onTertiaryContainer;
-        case "max": return Colours.palette.m3onErrorContainer;
-        case "dust": return Colours.palette.m3onSuccessContainer;
-        default: return Colours.palette.m3onPrimaryContainer;
-        }
-    }
+    readonly property bool isActive: modelData?.id === currentMode
 
     implicitWidth: 141
     implicitHeight: 182
+    width: implicitWidth
+    height: implicitHeight
 
     function applyMode(): void {
         if (!root.modelData?.cmd)
@@ -72,41 +29,27 @@ Item {
         root.screenState.launcher = false;
     }
 
-    Elevation {
-        anchors.fill: card
-        radius: card.radius
-        opacity: root.isActive ? 0.9 : root.isCurrent ? 0.7 : 0.2
-        level: root.isActive ? 4 : root.isCurrent ? 3 : 1
-
-        Behavior on opacity {
-            Anim {
-                type: Anim.DefaultEffects
-            }
-        }
-    }
-
     StyledRect {
         id: card
 
         anchors.fill: parent
         anchors.margins: 2
         radius: Tokens.rounding.extraLarge
+
+        // Uniform Material You color palette for all modes (per user requirement)
         color: root.isActive
-            ? Qt.alpha(root.containerColor, 0.92)
+            ? Colours.palette.m3primaryContainer
             : root.isCurrent
-                ? Colours.tPalette.m3surfaceContainerHighest
-                : Colours.tPalette.m3surfaceContainer
+                ? Colours.palette.m3surfaceContainerHighest
+                : Colours.palette.m3surfaceContainerLow
 
         border.width: root.isActive ? 2 : root.isCurrent ? 1.5 : 1
-        border.color: root.isActive
-            ? root.accentColor
-            : root.isCurrent
-                ? Colours.palette.m3primary
-                : Qt.alpha(Colours.palette.m3outlineVariant, 0.4)
+        border.color: root.isActive || root.isCurrent
+            ? Colours.palette.m3primary
+            : Colours.palette.m3outlineVariant
 
-        StateLayer {
-            radius: card.radius
-            onClicked: root.applyMode()
+        Behavior on border.color {
+            CAnim {}
         }
 
         Item {
@@ -122,23 +65,22 @@ Item {
                 implicitWidth: 46
                 implicitHeight: 46
                 radius: Tokens.rounding.medium
+
                 color: root.isActive
-                    ? root.accentColor
-                    : Qt.alpha(root.accentColor, 0.16)
+                    ? Colours.palette.m3primary
+                    : root.isCurrent
+                        ? Colours.palette.m3surfaceContainerHighest
+                        : Colours.palette.m3surfaceContainerHigh
 
                 MaterialIcon {
                     anchors.centerIn: parent
                     text: root.modelData.icon
                     color: root.isActive
-                        ? root.onAccentColor
-                        : root.accentColor
+                        ? Colours.palette.m3onPrimary
+                        : root.isCurrent
+                            ? Colours.palette.m3primary
+                            : Colours.palette.m3onSurfaceVariant
                     fontStyle: Tokens.font.icon.builders.large.scale(1.2).build()
-                }
-
-                Behavior on color {
-                    Anim {
-                        type: Anim.DefaultEffects
-                    }
                 }
             }
 
@@ -154,7 +96,7 @@ Item {
                 text: root.modelData.name
                 font: Tokens.font.title.small
                 color: root.isActive
-                    ? root.onContainerColor
+                    ? Colours.palette.m3onPrimaryContainer
                     : Colours.palette.m3onSurface
             }
 
@@ -170,7 +112,7 @@ Item {
                 text: root.modelData.desc
                 font: Tokens.font.label.medium
                 color: root.isActive
-                    ? Qt.alpha(root.onContainerColor, 0.8)
+                    ? Qt.alpha(Colours.palette.m3onPrimaryContainer, 0.8)
                     : Colours.palette.m3onSurfaceVariant
                 elide: Text.ElideRight
             }
@@ -186,8 +128,8 @@ Item {
                 radius: Tokens.rounding.full
 
                 color: root.isActive
-                    ? root.accentColor
-                    : Qt.alpha(Colours.palette.m3surfaceVariant, 0.5)
+                    ? Colours.palette.m3primary
+                    : Colours.palette.m3surfaceContainerHigh
 
                 Row {
                     id: badgeRow
@@ -198,40 +140,39 @@ Item {
                         visible: root.isActive
                         anchors.verticalCenter: parent.verticalCenter
                         text: "check"
-                        color: root.onAccentColor
-                        fontStyle: Tokens.font.icon.extraSmall
+                        color: Colours.palette.m3onPrimary
+                        fontStyle: Tokens.font.icon.builders.small.scale(0.8).build()
                     }
 
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.isActive ? Tr.tr("ACTIVE") : root.modelData.ledShort
                         font: Tokens.font.label.small
-                        color: root.isActive ? root.onAccentColor : Colours.palette.m3onSurfaceVariant
-                    }
-                }
-
-                Behavior on color {
-                    Anim {
-                        type: Anim.DefaultEffects
+                        color: root.isActive
+                            ? Colours.palette.m3onPrimary
+                            : Colours.palette.m3onSurfaceVariant
                     }
                 }
             }
         }
 
-        Behavior on color {
-            Anim {
-                type: Anim.DefaultEffects
-            }
-        }
+        // MouseArea with StateLayer to receive all clicks and display Material 3 ripples
+        MouseArea {
+            id: mouseArea
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            hoverEnabled: true
+            onClicked: root.applyMode()
 
-        Behavior on border.color {
-            Anim {
-                type: Anim.DefaultEffects
+            StateLayer {
+                radius: card.radius
+                manualHoverOverride: mouseArea.containsMouse
+                manualPressOverride: mouseArea.pressed
             }
         }
     }
 
-    scale: root.isCurrent ? 1.04 : root.isActive ? 1.02 : 1.0
+    scale: root.isCurrent ? 1.03 : 1.0
 
     Behavior on scale {
         Anim {
