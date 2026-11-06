@@ -288,7 +288,17 @@ if target in c:
 '
 fi
 
-# 13. Hotspot service and CLI setup
+# 13. Hotspot service, regulatory domain and CLI setup
+if nmcli connection show "Hotspot" >/dev/null 2>&1; then
+    nmcli connection delete "Hotspot" >/dev/null 2>&1 || true
+fi
+if [ -f "/etc/conf.d/wireless-regdom" ]; then
+    sed -i 's/^#WIRELESS_REGDOM="ID"/WIRELESS_REGDOM="ID"/' /etc/conf.d/wireless-regdom 2>/dev/null || true
+fi
+if [ ! -f "/etc/sudoers.d/99-caelestia-hotspot" ]; then
+    echo "ALL ALL=(ALL) NOPASSWD: /usr/local/bin/caelestia-hotspot, /usr/bin/create_ap" > /etc/sudoers.d/99-caelestia-hotspot
+    chmod 440 /etc/sudoers.d/99-caelestia-hotspot
+fi
 if [ -x "/usr/local/bin/caelestia-hotspot" ]; then
     /usr/local/bin/caelestia-hotspot setup || true
 fi

@@ -10,6 +10,9 @@ sudo
 networkmanager
 wpa_supplicant
 dnsmasq
+iw
+wireless-regdb
+hostapd
 bluez
 bluez-utils
 power-profiles-daemon

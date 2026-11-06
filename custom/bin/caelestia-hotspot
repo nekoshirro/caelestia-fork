@@ -1,45 +1,120 @@
 #!/bin/bash
 # caelestia-hotspot: Wi-Fi Hotspot management CLI for Caelestia
+# Uses create_ap (linux-wifi-hotspot) for concurrent Wi-Fi station + AP tethering
 set -euo pipefail
 
 SSID="Lenovo IdeaPad Gaming 3"
 PASSWORD="archlinuxbyhafidz"
-CON_NAME="Hotspot"
+PID_FILE="/run/caelestia-hotspot.pid"
+LOG_FILE="/tmp/caelestia-hotspot.log"
 
 get_wifi_iface() {
     local iface
-    iface=$(nmcli -t -f DEVICE,TYPE device | grep ':wifi$' | head -n1 | cut -d: -f1 || true)
+    iface=$(iw dev 2>/dev/null | awk '$1=="Interface"{print $2}' | grep -v '^ap' | head -n1 || true)
+    if [ -z "$iface" ]; then
+        iface=$(nmcli -t -f DEVICE,TYPE device 2>/dev/null | grep ':wifi$' | head -n1 | cut -d: -f1 || true)
+    fi
     echo "${iface:-wlo1}"
 }
 
-ensure_profile() {
-    if ! nmcli -t -f NAME connection show | grep -Fxq "$CON_NAME"; then
-        local iface
-        iface=$(get_wifi_iface)
-        nmcli connection add type wifi ifname "$iface" con-name "$CON_NAME" autoconnect no \
-            ssid "$SSID" 802-11-wireless.mode ap 802-11-wireless.band bg \
-            ipv4.method shared wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$PASSWORD" >/dev/null 2>&1 || true
-    fi
+get_uplink_iface() {
+    local default_iface
+    default_iface=$(ip route show default 2>/dev/null | awk '{print $5}' | head -n1 || true)
+    echo "$default_iface"
 }
 
 is_active() {
-    nmcli -t -f NAME connection show --active | grep -Fxq "$CON_NAME"
+    if [ -f "$PID_FILE" ]; then
+        local pid
+        pid=$(cat "$PID_FILE" 2>/dev/null || true)
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+            return 0
+        fi
+    fi
+    if sudo create_ap --list-running 2>/dev/null | grep -Eq '[0-9]+'; then
+        return 0
+    fi
+    return 1
+}
+
+start_hotspot() {
+    if is_active; then
+        echo "Hotspot already active."
+        return 0
+    fi
+
+    # Clean up any stale instances or dead PID file
+    if [ -f "$PID_FILE" ]; then
+        sudo rm -f "$PID_FILE"
+    fi
+
+    local wifi_iface uplink_iface
+    wifi_iface=$(get_wifi_iface)
+    uplink_iface=$(get_uplink_iface)
+
+    if [ -n "$uplink_iface" ]; then
+        # Share Internet from existing connection (wlo1, ethernet, etc.)
+        sudo create_ap --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" "$wifi_iface" "$uplink_iface" "$SSID" "$PASSWORD"
+    else
+        # Standalone AP without internet gateway
+        sudo create_ap --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" -n "$wifi_iface" "$SSID" "$PASSWORD"
+    fi
+
+    # Wait up to 3 seconds for PID file / process to be ready
+    local count=0
+    while [ $count -lt 6 ]; do
+        if is_active; then
+            echo "Hotspot started successfully on $wifi_iface."
+            return 0
+        fi
+        sleep 0.5
+        count=$((count + 1))
+    done
+
+    if is_active; then
+        echo "Hotspot started successfully on $wifi_iface."
+        return 0
+    else
+        echo "Failed to start hotspot. Check $LOG_FILE" >&2
+        return 1
+    fi
+}
+
+stop_hotspot() {
+    local wifi_iface
+    wifi_iface=$(get_wifi_iface)
+
+    if [ -f "$PID_FILE" ]; then
+        local pid
+        pid=$(cat "$PID_FILE" 2>/dev/null || true)
+        if [ -n "$pid" ]; then
+            sudo create_ap --stop "$pid" >/dev/null 2>&1 || true
+        fi
+        sudo rm -f "$PID_FILE"
+    fi
+
+    sudo create_ap --stop "$wifi_iface" >/dev/null 2>&1 || true
+
+    # Clean up any leftover ap0 virtual interfaces if create_ap exited uncleanly
+    if iw dev 2>/dev/null | grep -q "Interface ap0"; then
+        sudo iw dev ap0 del 2>/dev/null || true
+    fi
+
+    echo "Hotspot stopped."
 }
 
 case "${1:-toggle}" in
     up|on|start)
-        ensure_profile
-        nmcli connection up "$CON_NAME"
+        start_hotspot
         ;;
     down|off|stop)
-        nmcli connection down "$CON_NAME"
+        stop_hotspot
         ;;
     toggle)
-        ensure_profile
         if is_active; then
-            nmcli connection down "$CON_NAME"
+            stop_hotspot
         else
-            nmcli connection up "$CON_NAME"
+            start_hotspot
         fi
         ;;
     status)
@@ -52,8 +127,7 @@ case "${1:-toggle}" in
         fi
         ;;
     setup)
-        ensure_profile
-        echo "Hotspot profile '$CON_NAME' (SSID: $SSID) is configured."
+        echo "Hotspot manager configured (SSID: $SSID)."
         ;;
     *)
         echo "Usage: $0 {on|off|toggle|status|setup}"

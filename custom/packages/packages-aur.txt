@@ -6,6 +6,7 @@ libcava
 ttf-material-symbols-variable
 ttf-rubik-vf
 ttf-cascadia-code-nerd
+linux-wifi-hotspot
 
 # Third-Party Applications & Daily Drivers
 antigravity

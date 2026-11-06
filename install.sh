@@ -259,7 +259,14 @@ done
 sudo ln -sf /usr/local/bin/caelestia-livewall /usr/local/bin/livewall
 sudo ln -sf /usr/local/bin/caelestia-hotspot /usr/local/bin/hotspot
 
-# Wi-Fi Hotspot profile setup
+# Wi-Fi Hotspot setup and sudoers permissions
+if [ -f "/etc/conf.d/wireless-regdom" ]; then
+    sudo sed -i 's/^#WIRELESS_REGDOM="ID"/WIRELESS_REGDOM="ID"/' /etc/conf.d/wireless-regdom 2>/dev/null || true
+fi
+if [ ! -f "/etc/sudoers.d/99-caelestia-hotspot" ]; then
+    echo "ALL ALL=(ALL) NOPASSWD: /usr/local/bin/caelestia-hotspot, /usr/bin/create_ap" | sudo tee /etc/sudoers.d/99-caelestia-hotspot >/dev/null
+    sudo chmod 440 /etc/sudoers.d/99-caelestia-hotspot
+fi
 if [ -x "/usr/local/bin/caelestia-hotspot" ]; then
     /usr/local/bin/caelestia-hotspot setup || true
 fi
