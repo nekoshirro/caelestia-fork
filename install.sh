@@ -328,7 +328,7 @@ log "Deploying system scripts and pacman maintenance hooks..."
 sudo mkdir -p /usr/local/bin /usr/local/share/caelestia-livewall/qml-patches /etc/pacman.d/hooks
 
 # Scripts to /usr/local/bin
-for bin in caelestia-livewall caelestia-livewall-optimizer caelestia-hotspot caelestia-display patch-caelestia-customizations.sh sanitize-gnome-keyring configure-browser-defaults.py zapfast warp-cli; do
+for bin in caelestia-livewall caelestia-livewall-optimizer caelestia-hotspot caelestia-display caelestia-fan patch-caelestia-customizations.sh sanitize-gnome-keyring configure-browser-defaults.py zapfast warp-cli; do
     if [ -f "$SCRIPT_DIR/custom/bin/$bin" ]; then
         sudo cp -f "$SCRIPT_DIR/custom/bin/$bin" "/usr/local/bin/$bin"
         sudo chmod 755 "/usr/local/bin/$bin"
@@ -340,6 +340,7 @@ sudo ln -sf /usr/local/bin/caelestia-livewall /usr/local/bin/livewall
 sudo ln -sf /usr/local/bin/caelestia-hotspot /usr/local/bin/hotspot
 sudo ln -sf /usr/local/bin/caelestia-display /usr/local/bin/display
 sudo ln -sf /usr/local/bin/caelestia-display /usr/local/bin/projector
+sudo ln -sf /usr/local/bin/caelestia-fan /usr/local/bin/fan
 
 # Wi-Fi Hotspot setup and sudoers permissions
 if [ -f "/etc/conf.d/wireless-regdom" ]; then

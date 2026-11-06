@@ -249,8 +249,6 @@ QList<AppEntry*>& AppDb::getSortedApps() const {
         const bool bIsFav = favSet.contains(b->id());
         if (aIsFav != bIsFav)
             return aIsFav;
-        if (a->frequency() != b->frequency())
-            return a->frequency() > b->frequency();
         return a->name().localeAwareCompare(b->name()) < 0;
     });
     return m_sortedApps;

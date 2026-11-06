@@ -45,11 +45,17 @@ Searcher {
             keys = ["keywords", "name"];
             weights = [0.9, 0.1];
         } else {
-            keys = ["name"];
-            weights = [1];
+            // Default search now matches name, generic name, comments/descriptions, keywords, and categories!
+            keys = ["name", "genericName", "comment", "keywords", "categories"];
+            weights = [1.0, 0.8, 0.6, 0.5, 0.4];
 
-            if (!search.startsWith(`${prefix}t `))
+            if (!search.startsWith(`${prefix}t `)) {
+                if (!search.trim()) {
+                    // Empty search -> strictly alphabetical order (A-Z)
+                    return [...list].sort((a, b) => (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" })).map(e => e.entry);
+                }
                 return query(search).map(e => e.entry);
+            }
         }
 
         const results = query(search.slice(prefix.length + 2)).map(e => e.entry);
@@ -59,8 +65,12 @@ Searcher {
     }
 
     function selector(item: var): string {
-        return keys.map(k => item[k]).join(" ");
+        return keys.map(k => (item && item[k]) ? item[k] : "").join(" ");
     }
+
+    // Default keys and weights for initial Finder and fuzzy indexing
+    keys: ["name", "genericName", "comment", "keywords", "categories"]
+    weights: [1.0, 0.8, 0.6, 0.5, 0.4]
 
     list: appDb.apps
     useFuzzy: GlobalConfig.launcher.useFuzzy.apps

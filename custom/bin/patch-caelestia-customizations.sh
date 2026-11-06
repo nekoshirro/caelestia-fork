@@ -79,7 +79,7 @@ if target in text:
     fi
 fi
 
-# 7. Caelestia Live Wallpaper QML patches - Restore live wallpaper integration on caelestia-shell upgrades
+# 7. Caelestia QML patches - Restore live wallpaper & launcher customizations on upgrades
 LIVEWALL_PATCH_DIR="/usr/local/share/caelestia-livewall/qml-patches"
 if [ -d "$LIVEWALL_PATCH_DIR" ] && [ -d "/etc/xdg/quickshell/caelestia" ]; then
     cp -f "$LIVEWALL_PATCH_DIR/Wallpapers.qml" /etc/xdg/quickshell/caelestia/services/Wallpapers.qml
@@ -87,6 +87,12 @@ if [ -d "$LIVEWALL_PATCH_DIR" ] && [ -d "/etc/xdg/quickshell/caelestia" ]; then
     cp -f "$LIVEWALL_PATCH_DIR/ContentList.qml" /etc/xdg/quickshell/caelestia/modules/launcher/ContentList.qml
     cp -f "$LIVEWALL_PATCH_DIR/WallpaperList.qml" /etc/xdg/quickshell/caelestia/modules/launcher/WallpaperList.qml
     cp -f "$LIVEWALL_PATCH_DIR/Background.qml" /etc/xdg/quickshell/caelestia/modules/background/Background.qml
+    if [ -f "$LIVEWALL_PATCH_DIR/Apps.qml" ]; then
+        cp -f "$LIVEWALL_PATCH_DIR/Apps.qml" /etc/xdg/quickshell/caelestia/modules/launcher/services/Apps.qml
+    fi
+    if [ -f "$LIVEWALL_PATCH_DIR/Actions.qml" ]; then
+        cp -f "$LIVEWALL_PATCH_DIR/Actions.qml" /etc/xdg/quickshell/caelestia/modules/launcher/services/Actions.qml
+    fi
 fi
 
 # 8. ProtonVPN Keyring Newline Corruption Fix

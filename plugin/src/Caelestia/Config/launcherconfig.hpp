@@ -85,6 +85,12 @@ class LauncherConfig : public settings::ObjectNode {
                 { u"command"_s, QStringList{ u"caelestia"_s, u"wallpaper"_s, u"-r"_s } },
             }),
             vmap({
+                { u"name"_s, markCtx(u"Fan Control"_s, u"launcher action"_s) },
+                { u"icon"_s, u"mode_fan"_s },
+                { u"description"_s, mark(u"Fan & thermal profile selector (Quiet, Balanced, Performance, Max)"_s) },
+                { u"command"_s, QStringList{ u"caelestia-fan"_s, u"menu"_s } },
+            }),
+            vmap({
                 { u"name"_s, markCtx(u"Light"_s, u"launcher action"_s) },
                 { u"icon"_s, u"light_mode"_s },
                 { u"description"_s, mark(u"Change the scheme to light mode"_s) },
