@@ -527,6 +527,9 @@ fi
 if [ -f "$SCRIPT_DIR/custom/configs/systemd/filee.service" ]; then
     cp -f "$SCRIPT_DIR/custom/configs/systemd/filee.service" "$HOME/.config/systemd/user/"
 fi
+if [ -f "$SCRIPT_DIR/custom/configs/systemd/wipe-clipboard.service" ]; then
+    cp -f "$SCRIPT_DIR/custom/configs/systemd/wipe-clipboard.service" "$HOME/.config/systemd/user/"
+fi
 if [ -f "$SCRIPT_DIR/custom/configs/systemd/gnome-keyring-daemon.service.d/override.conf" ]; then
     cp -f "$SCRIPT_DIR/custom/configs/systemd/gnome-keyring-daemon.service.d/override.conf" \
           "$HOME/.config/systemd/user/gnome-keyring-daemon.service.d/"
@@ -602,6 +605,7 @@ ok "All system compatibility patches applied."
 log "Enabling user systemd services..."
 systemctl --user daemon-reload || true
 systemctl --user enable filee.service || true
+systemctl --user enable wipe-clipboard.service || true
 ok "User services enabled."
 
 # ------------------------------------------------------------------------------
