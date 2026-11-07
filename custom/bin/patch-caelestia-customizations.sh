@@ -403,6 +403,10 @@ if [ ! -f "/etc/sudoers.d/99-caelestia-hotspot" ]; then
     echo "ALL ALL=(ALL) NOPASSWD: /usr/local/bin/caelestia-hotspot, /usr/bin/create_ap" > /etc/sudoers.d/99-caelestia-hotspot
     chmod 440 /etc/sudoers.d/99-caelestia-hotspot
 fi
+if [ -n "$REPO_SRC" ] && [ -f "$REPO_SRC/custom/bin/caelestia-hotspot" ]; then
+    cp -f "$REPO_SRC/custom/bin/caelestia-hotspot" /usr/local/bin/caelestia-hotspot
+    chmod 755 /usr/local/bin/caelestia-hotspot
+fi
 if [ -x "/usr/local/bin/caelestia-hotspot" ]; then
     /usr/local/bin/caelestia-hotspot setup || true
 fi

@@ -78,6 +78,8 @@ EOF
         sudo sed -i "s/^PASSPHRASE=.*/PASSPHRASE=$PASSWORD/" "$CREATE_AP_CONF" 2>/dev/null || true
         sudo sed -i "s/^COUNTRY=.*/COUNTRY=$c/" "$CREATE_AP_CONF" 2>/dev/null || true
         sudo sed -i "s/^WPA_VERSION=.*/WPA_VERSION=$w/" "$CREATE_AP_CONF" 2>/dev/null || true
+        sudo sed -i "s/^IEEE80211N=.*/IEEE80211N=1/" "$CREATE_AP_CONF" 2>/dev/null || true
+        sudo sed -i "s/^IEEE80211AC=.*/IEEE80211AC=1/" "$CREATE_AP_CONF" 2>/dev/null || true
     fi
 }
 
@@ -132,12 +134,17 @@ start_hotspot() {
         wpa_arg=(-w "$WPA_VERSION")
     fi
 
+    # Disable Wi-Fi power save for lower latency and maximum relay throughput
+    sudo iw dev "$wifi_iface" set power_save off 2>/dev/null || true
+
+    local hw_args=(--ieee80211n --ieee80211ac)
+
     if [ -n "$uplink_iface" ]; then
         # Share Internet from existing connection (wlo1, ethernet, etc.)
-        sudo create_ap "${wpa_arg[@]}" --country "$COUNTRY" --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" "$wifi_iface" "$uplink_iface" "$SSID" "$PASSWORD"
+        sudo create_ap "${hw_args[@]}" "${wpa_arg[@]}" --country "$COUNTRY" --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" "$wifi_iface" "$uplink_iface" "$SSID" "$PASSWORD"
     else
         # Standalone AP without internet gateway
-        sudo create_ap "${wpa_arg[@]}" --country "$COUNTRY" --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" -n "$wifi_iface" "$SSID" "$PASSWORD"
+        sudo create_ap "${hw_args[@]}" "${wpa_arg[@]}" --country "$COUNTRY" --daemon --pidfile "$PID_FILE" --logfile "$LOG_FILE" -n "$wifi_iface" "$SSID" "$PASSWORD"
     fi
 
     # Wait up to 3 seconds for PID file / process to be ready
@@ -175,6 +182,7 @@ stop_hotspot() {
     fi
 
     sudo create_ap --stop "$wifi_iface" >/dev/null 2>&1 || true
+    sudo iw dev "$wifi_iface" set power_save on 2>/dev/null || true
 
     # Clean up any leftover ap0 virtual interfaces if create_ap exited uncleanly
     if iw dev 2>/dev/null | grep -q "Interface ap0"; then
