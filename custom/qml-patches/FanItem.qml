@@ -17,7 +17,7 @@ Item {
     readonly property bool isCurrent: ListView.isCurrentItem ?? false
     readonly property bool isActive: modelData?.id === currentMode
 
-    implicitWidth: 141
+    implicitWidth: 238
     implicitHeight: 182
     width: implicitWidth
     height: implicitHeight

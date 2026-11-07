@@ -149,28 +149,15 @@ def set_performance():
 
 
 def set_maximum():
-    write_sysfs(PROFILE_PATH, "performance")
-    fan_path = get_fan_mode_path()
-    if fan_path:
-        write_sysfs(fan_path, "4")
-    save_state("max")
-    notify(
-        "Fan Mode: Maximum Dissipation (Turbo Fans)",
-        "Forced maximum thermal dissipation for intensive workloads.",
-    )
+    set_performance()
 
 
 def set_dust_cleaning():
-    fan_path = get_fan_mode_path()
-    if fan_path:
-        write_sysfs(fan_path, "2")
-        save_state("dust")
-        notify(
-            "Fan Mode: Dust Cleaning",
-            "Hardware fan pulse cycle triggered to clear accumulated dust.",
-        )
-    else:
-        print("Hardware EC dust cleaning is not supported on this device.", file=sys.stderr)
+    set_performance()
+    notify(
+        "Fan Mode: Dust Cleaning",
+        "Switched to Performance mode. IdeaPad Gaming 3 automates fan curves via EC thermal thresholds.",
+    )
 
 
 def cycle_mode():

@@ -66,28 +66,10 @@ Item {
             id: "performance",
             cmd: "performance",
             name: Tr.tr("Performance"),
-            desc: Tr.tr("Aggressive"),
+            desc: Tr.tr("Max Performance"),
             ledShort: Tr.tr("Red LED"),
             icon: "speed",
             profile: "performance"
-        },
-        {
-            id: "max",
-            cmd: "max",
-            name: Tr.tr("Maximum"),
-            desc: Tr.tr("Turbo Fans"),
-            ledShort: Tr.tr("Full RPM"),
-            icon: "cyclone",
-            profile: "max"
-        },
-        {
-            id: "dust",
-            cmd: "dust",
-            name: Tr.tr("Dust Clean"),
-            desc: Tr.tr("Dust Pulse"),
-            ledShort: Tr.tr("Air Pulse"),
-            icon: "cleaning_services",
-            profile: "dust"
         }
     ]
 
