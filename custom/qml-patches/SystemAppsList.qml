@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell
 import Caelestia.Config
 import qs.components
+import qs.components.containers
 import qs.components.controls
 import qs.services
 import qs.modules.launcher.services
@@ -18,30 +19,16 @@ Item {
     required property var content
 
     function decrementCurrentIndex(): void {
-        if (gridView.currentIndex > 0)
-            gridView.currentIndex--;
+        listView.decrementCurrentIndex();
     }
 
     function incrementCurrentIndex(): void {
-        if (gridView.currentIndex < gridView.count - 1)
-            gridView.currentIndex++;
+        listView.incrementCurrentIndex();
     }
 
-    function moveUp(): void {
-        if (gridView.currentIndex >= 2)
-            gridView.currentIndex -= 2;
-    }
-
-    function moveDown(): void {
-        if (gridView.currentIndex + 2 < gridView.count)
-            gridView.currentIndex += 2;
-        else if (gridView.currentIndex < gridView.count - 1)
-            gridView.currentIndex = gridView.count - 1;
-    }
-
-    readonly property alias currentItem: gridView.currentItem
-    readonly property alias currentIndex: gridView.currentIndex
-    readonly property alias count: gridView.count
+    readonly property alias currentItem: listView.currentItem
+    readonly property alias currentIndex: listView.currentIndex
+    readonly property alias count: listView.count
 
     readonly property string queryText: {
         const prefix = GlobalConfig.launcher.actionPrefix.toLowerCase();
@@ -250,12 +237,11 @@ Item {
     }
 
     onFilteredAppsChanged: {
-        if (gridView.currentIndex >= filteredApps.length)
-            gridView.currentIndex = Math.max(0, filteredApps.length - 1);
+        listView.currentIndex = 0;
     }
 
-    implicitWidth: 760
-    implicitHeight: header.implicitHeight + Tokens.spacing.small + gridView.implicitHeight
+    implicitWidth: Tokens.sizes.launcher.itemWidth
+    implicitHeight: header.implicitHeight + Tokens.spacing.small + listView.implicitHeight
 
     Item {
         id: header
@@ -343,30 +329,53 @@ Item {
         }
     }
 
-    GridView {
-        id: gridView
+    Component {
+        id: systemAppsItem
+
+        SystemAppsItem {
+            screenState: root.screenState
+        }
+    }
+
+    StyledListView {
+        id: listView
 
         anchors.top: header.bottom
         anchors.topMargin: Tokens.spacing.small
         anchors.left: parent.left
         anchors.right: parent.right
 
-        implicitHeight: Math.min(4, Math.max(1, Math.ceil(root.filteredApps.length / 2))) * cellHeight
-        cellWidth: 380
-        cellHeight: 68
-
+        spacing: Tokens.spacing.small
+        orientation: Qt.Vertical
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        highlight: null
+
+        implicitHeight: (Tokens.sizes.launcher.itemHeight + spacing) * Math.min(Config.launcher.maxShown, count) - spacing
+
+        preferredHighlightBegin: 0
+        preferredHighlightEnd: height
+        highlightRangeMode: ListView.ApplyRange
+
         highlightFollowsCurrentItem: false
+        highlight: StyledRect {
+            radius: Tokens.rounding.large
+            color: Colours.palette.m3onSurface
+            opacity: 0.08
+
+            y: listView.currentItem?.y ?? 0
+            implicitWidth: listView.width
+            implicitHeight: listView.currentItem?.implicitHeight ?? 0
+
+            Behavior on y {
+                Anim {}
+            }
+        }
+
+        StyledScrollBar.vertical: StyledScrollBar {
+            flickable: listView
+        }
 
         model: root.filteredApps
-
-        delegate: SystemAppsItem {
-            modelData: modelData
-            screenState: root.screenState
-            index: index
-            currentIndex: gridView.currentIndex
-        }
+        delegate: systemAppsItem
     }
 }

@@ -90,20 +90,10 @@ Item {
             }
         }
 
-        Keys.onUpPressed: {
-            if (list.showSystemApps)
-                list.currentList?.moveUp();
-            else
-                list.currentList?.decrementCurrentIndex();
-        }
-        Keys.onDownPressed: {
-            if (list.showSystemApps)
-                list.currentList?.moveDown();
-            else
-                list.currentList?.incrementCurrentIndex();
-        }
+        Keys.onUpPressed: list.currentList?.decrementCurrentIndex()
+        Keys.onDownPressed: list.currentList?.incrementCurrentIndex()
         Keys.onLeftPressed: event => {
-            if (list.showFan || list.showPresentation || list.showWallpapers || list.showSystemApps) {
+            if (list.showFan || list.showPresentation || list.showWallpapers) {
                 list.currentList?.decrementCurrentIndex();
                 event.accepted = true;
             } else {
@@ -111,7 +101,7 @@ Item {
             }
         }
         Keys.onRightPressed: event => {
-            if (list.showFan || list.showPresentation || list.showWallpapers || list.showSystemApps) {
+            if (list.showFan || list.showPresentation || list.showWallpapers) {
                 list.currentList?.incrementCurrentIndex();
                 event.accepted = true;
             } else {

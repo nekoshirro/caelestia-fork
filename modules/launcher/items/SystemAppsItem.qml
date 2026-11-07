@@ -12,15 +12,11 @@ Item {
 
     required property var modelData
     required property var screenState
-    required property int index
-    required property int currentIndex
 
-    readonly property bool isCurrent: (GridView.isCurrentItem ?? false) || (root.currentIndex === root.index)
+    implicitHeight: Tokens.sizes.launcher.itemHeight
 
-    implicitWidth: 380
-    implicitHeight: 68
-    width: GridView.view?.cellWidth ?? implicitWidth
-    height: GridView.view?.cellHeight ?? implicitHeight
+    anchors.left: parent?.left
+    anchors.right: parent?.right
 
     function launchApp(): void {
         if (!root.modelData)
@@ -49,123 +45,81 @@ Item {
         root.screenState.launcher = false;
     }
 
-    StyledRect {
-        id: card
-
-        anchors.fill: parent
-        anchors.margins: 3
+    StateLayer {
         radius: Tokens.rounding.large
+        onClicked: root.launchApp()
+    }
 
-        color: root.isCurrent
-            ? Colours.palette.m3surfaceContainerHighest
-            : Colours.palette.m3surfaceContainerLow
+    Item {
+        anchors.fill: parent
+        anchors.leftMargin: Tokens.padding.medium
+        anchors.rightMargin: Tokens.padding.medium
+        anchors.margins: Tokens.padding.small
 
-        border.width: root.isCurrent ? 1.5 : 1
-        border.color: root.isCurrent
-            ? Colours.palette.m3primary
-            : Colours.palette.m3outlineVariant
+        StyledRect {
+            id: iconBox
 
-        Behavior on border.color {
-            CAnim {}
-        }
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: 36
+            implicitHeight: 36
+            radius: Tokens.rounding.medium
 
-        Behavior on color {
-            CAnim {}
-        }
+            color: Colours.tPalette.m3surfaceContainerHigh
 
-        Item {
-            anchors.fill: parent
-            anchors.leftMargin: Tokens.padding.medium
-            anchors.rightMargin: Tokens.padding.medium
-            anchors.margins: Tokens.padding.small
-
-            StyledRect {
-                id: iconBox
-
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                implicitWidth: 40
-                implicitHeight: 40
-                radius: Tokens.rounding.medium
-
-                color: root.isCurrent
-                    ? Colours.palette.m3primaryContainer
-                    : Colours.tPalette.m3surfaceContainerHigh
-
-                MaterialIcon {
-                    anchors.centerIn: parent
-                    text: root.modelData.icon ?? "terminal"
-                    color: root.isCurrent
-                        ? Colours.palette.m3onPrimaryContainer
-                        : Colours.palette.m3primary
-                    fontStyle: Tokens.font.icon.medium
-                }
-            }
-
-            Item {
-                id: textContainer
-
-                anchors.left: iconBox.right
-                anchors.leftMargin: Tokens.spacing.medium
-                anchors.right: badgeBox.left
-                anchors.rightMargin: Tokens.spacing.small
-                anchors.verticalCenter: parent.verticalCenter
-
-                implicitHeight: nameText.implicitHeight + descText.implicitHeight
-
-                StyledText {
-                    id: nameText
-
-                    text: root.modelData.name ?? ""
-                    font: Tokens.font.title.small
-                    color: root.isCurrent
-                        ? Colours.palette.m3primary
-                        : Colours.palette.m3onSurface
-                    elide: Text.ElideRight
-                    width: parent.width
-                }
-
-                StyledText {
-                    id: descText
-
-                    anchors.top: nameText.bottom
-                    text: root.modelData.desc ?? ""
-                    font: Tokens.font.body.small
-                    color: Colours.palette.m3outline
-                    elide: Text.ElideRight
-                    width: parent.width
-                }
-            }
-
-            StyledRect {
-                id: badgeBox
-
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                implicitHeight: 22
-                implicitWidth: badgeText.implicitWidth + Tokens.padding.small * 2
-                radius: Tokens.rounding.full
-
-                color: root.isCurrent
-                    ? Colours.palette.m3primaryContainer
-                    : Colours.tPalette.m3surfaceContainerHigh
-
-                StyledText {
-                    id: badgeText
-
-                    anchors.centerIn: parent
-                    text: root.modelData.badge ?? ""
-                    font: Tokens.font.body.small
-                    color: root.isCurrent
-                        ? Colours.palette.m3onPrimaryContainer
-                        : Colours.palette.m3onSurfaceVariant
-                }
+            MaterialIcon {
+                anchors.centerIn: parent
+                text: root.modelData?.icon ?? "build"
+                color: Colours.palette.m3primary
+                fontStyle: Tokens.font.icon.large
             }
         }
 
-        StateLayer {
-            radius: card.radius
-            onClicked: root.launchApp()
+        Column {
+            id: textCol
+
+            anchors.left: iconBox.right
+            anchors.leftMargin: Tokens.spacing.medium
+            anchors.right: badgeBox.left
+            anchors.rightMargin: Tokens.spacing.medium
+            anchors.verticalCenter: parent.verticalCenter
+
+            StyledText {
+                text: root.modelData?.name ?? ""
+                font: Tokens.font.body.medium
+                color: Colours.palette.m3onSurface
+                elide: Text.ElideRight
+                width: parent.width
+            }
+
+            StyledText {
+                text: root.modelData?.desc ?? ""
+                font: Tokens.font.body.small
+                color: Colours.palette.m3outline
+                elide: Text.ElideRight
+                width: parent.width
+            }
+        }
+
+        StyledRect {
+            id: badgeBox
+
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            implicitHeight: 22
+            implicitWidth: badgeText.implicitWidth + Tokens.padding.small * 2
+            radius: Tokens.rounding.full
+
+            color: Colours.tPalette.m3surfaceContainerHigh
+
+            StyledText {
+                id: badgeText
+
+                anchors.centerIn: parent
+                text: root.modelData?.badge ?? ""
+                font: Tokens.font.body.small
+                color: Colours.palette.m3primary
+            }
         }
     }
 }

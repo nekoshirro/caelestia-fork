@@ -79,9 +79,14 @@ Item {
             name: "systemapps"
 
             PropertyChanges {
-                root.implicitWidth: systemAppsList.item?.implicitWidth ?? 760
-                root.implicitHeight: systemAppsList.item?.implicitHeight ?? 310
+                root.implicitWidth: root.Tokens.sizes.launcher.itemWidth
+                root.implicitHeight: Math.min(root.maxHeight, systemAppsList.implicitHeight > 0 ? systemAppsList.implicitHeight : empty.implicitHeight)
                 systemAppsList.active: true
+            }
+
+            AnchorChanges {
+                anchors.left: root.parent.left
+                anchors.right: root.parent.right
             }
         }
     ]
@@ -184,12 +189,9 @@ Item {
     Loader {
         id: systemAppsList
 
-        asynchronous: false
         active: false
 
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.fill: parent
 
         sourceComponent: SystemAppsList {
             objectName: "launcherSystemAppsList"
