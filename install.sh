@@ -266,7 +266,7 @@ ok "Configured GDM autologin for $TARGET_USER."
 # Virtual Consoles NumLock Service
 if [ -f "$SCRIPT_DIR/custom/configs/systemd/numlock-vconsole.service" ]; then
     sudo cp -f "$SCRIPT_DIR/custom/configs/systemd/numlock-vconsole.service" /etc/systemd/system/
-    sudo systemctl daemon-reload
+    sudo systemctl daemon-reload 2>/dev/null || true
     sudo systemctl enable numlock-vconsole.service 2>/dev/null || true
     ok "Deployed & enabled numlock-vconsole.service."
 fi
