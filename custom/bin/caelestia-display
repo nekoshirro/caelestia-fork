@@ -162,72 +162,8 @@ def open_gui():
 
 
 def show_menu():
-    # Try calling native Caelestia launcher presentation slider via IPC
-    try:
-        res = subprocess.run(
-            ["caelestia", "shell", "presentation", "toggle"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=2,
-        )
-        if res.returncode == 0:
-            return
-    except Exception:
-        pass
-
-    # Fallback to fuzzel dmenu if quickshell/caelestia IPC is unavailable
-    internal, externals = detect_monitors()
-    ext_label = ", ".join(externals) if externals else "None detected"
-
-    menu_options = [
-        ("🪞 [ Duplicate / Mirror Screen ] (Presentation)", "mirror"),
-        ("↔️ [ Extend Desktop to Right ]", "extend_right"),
-        ("↕️ [ Extend Desktop to Left ]", "extend_left"),
-        (f"💻 [ PC Screen Only ] ({internal})", "pc_only"),
-        (f"📽️ [ Second Screen Only ] ({ext_label})", "second_only"),
-        ("🔄 [ Auto-Detect & Reset Layout ]", "auto"),
-        ("⚙️ [ Open Display Settings GUI (wdisplays) ]", "gui"),
-    ]
-
-    menu_lines = [item[0] for item in menu_options]
-    input_data = "\n".join(menu_lines).encode("utf-8")
-
-    fuzzel_cmd = [
-        "fuzzel", "--dmenu",
-        f"--prompt=📽️ Projection ({ext_label}): ",
-        "--placeholder=Select display / presentation mode...",
-        "-l", "8",
-        "-w", "56"
-    ]
-
-    try:
-        p = subprocess.Popen(fuzzel_cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        out, _ = p.communicate(input=input_data)
-        choice = out.decode("utf-8").strip()
-    except Exception as e:
-        print(f"Error launching fuzzel: {e}", file=sys.stderr)
-        return
-
-    if not choice:
-        return
-
-    for label, action in menu_options:
-        if choice == label:
-            if action == "mirror":
-                set_mirror(internal, externals)
-            elif action == "extend_right":
-                set_extend_right(internal, externals)
-            elif action == "extend_left":
-                set_extend_left(internal, externals)
-            elif action == "pc_only":
-                set_pc_only(internal, externals)
-            elif action == "second_only":
-                set_second_screen_only(internal, externals)
-            elif action == "auto":
-                set_auto_reset(internal, externals)
-            elif action == "gui":
-                open_gui()
-            break
+    # Toggle native Caelestia launcher presentation slider via IPC
+    subprocess.run(["caelestia", "shell", "presentation", "toggle"])
 
 
 def print_status():
