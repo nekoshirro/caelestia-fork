@@ -35,12 +35,6 @@ Item {
         const text = search.text.toLowerCase().trim();
         if (text.startsWith(`${prefix}systemapps `))
             return text.slice(prefix.length + 11).trim();
-        if (text.startsWith(`${prefix}systemapps`))
-            return text.slice(prefix.length + 10).trim();
-        if (text.startsWith(`${prefix}system `))
-            return text.slice(prefix.length + 7).trim();
-        if (text.startsWith(`${prefix}system`))
-            return text.slice(prefix.length + 6).trim();
         return "";
     }
 
@@ -241,93 +235,7 @@ Item {
     }
 
     implicitWidth: Tokens.sizes.launcher.itemWidth
-    implicitHeight: header.implicitHeight + Tokens.spacing.small + listView.implicitHeight
-
-    Item {
-        id: header
-
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        implicitHeight: 32
-
-        Row {
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Tokens.spacing.small
-
-            StyledRect {
-                radius: Tokens.rounding.full
-                color: Qt.alpha(Colours.palette.m3primary, 0.16)
-                implicitWidth: 28
-                implicitHeight: 28
-
-                MaterialIcon {
-                    anchors.centerIn: parent
-                    text: "build"
-                    color: Colours.palette.m3primary
-                    fontStyle: Tokens.font.icon.small
-                }
-            }
-
-            StyledText {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "System & Diagnostic Tools"
-                font: Tokens.font.title.small
-                color: Colours.palette.m3onSurface
-            }
-
-            StyledRect {
-                anchors.verticalCenter: parent.verticalCenter
-                radius: Tokens.rounding.full
-                color: Colours.tPalette.m3surfaceContainerHigh
-                implicitHeight: 22
-                implicitWidth: countText.implicitWidth + Tokens.padding.small * 2
-
-                StyledText {
-                    id: countText
-
-                    anchors.centerIn: parent
-                    text: `${root.filteredApps.length} Tools`
-                    font: Tokens.font.body.small
-                    color: Colours.palette.m3primary
-                }
-            }
-        }
-
-        Row {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Tokens.spacing.small
-
-            StyledRect {
-                radius: Tokens.rounding.full
-                color: Colours.tPalette.m3surfaceContainerHigh
-                implicitHeight: 26
-                implicitWidth: hintRow.implicitWidth + Tokens.padding.medium * 2
-
-                Row {
-                    id: hintRow
-                    anchors.centerIn: parent
-                    spacing: Tokens.spacing.extraSmall
-
-                    MaterialIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "keyboard_return"
-                        color: Colours.palette.m3outline
-                        fontStyle: Tokens.font.icon.small
-                    }
-
-                    StyledText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Press Enter or Click to Launch"
-                        font: Tokens.font.body.small
-                        color: Colours.palette.m3outline
-                    }
-                }
-            }
-        }
-    }
+    implicitHeight: listView.implicitHeight
 
     Component {
         id: systemAppsItem
@@ -340,10 +248,7 @@ Item {
     StyledListView {
         id: listView
 
-        anchors.top: header.bottom
-        anchors.topMargin: Tokens.spacing.small
-        anchors.left: parent.left
-        anchors.right: parent.right
+        anchors.fill: parent
 
         spacing: Tokens.spacing.small
         orientation: Qt.Vertical
