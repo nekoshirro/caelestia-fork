@@ -1,6 +1,15 @@
 #!/bin/bash
 set -e
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_SRC=""
+for cand in "${SCRIPT_DIR%/*/*}" "${SCRIPT_DIR:-}" "$(pwd)" "/home/${SUDO_USER:-hafidz}/Projects/caelestia-fork" "/home/hafidz/Projects/caelestia-fork"; do
+    if [ -f "$cand/modules/bar/components/StatusIcons.qml" ]; then
+        REPO_SRC="$cand"
+        break
+    fi
+done
+
 # 1. Performance.qml - Clean CPU & GPU strings
 PERF_FILE="/etc/xdg/quickshell/caelestia/modules/dashboard/Performance.qml"
 if [ -f "$PERF_FILE" ]; then
@@ -81,6 +90,10 @@ fi
 
 # 7. Caelestia QML patches - Restore live wallpaper & launcher customizations on upgrades
 LIVEWALL_PATCH_DIR="/usr/local/share/caelestia-livewall/qml-patches"
+if [ -n "$REPO_SRC" ] && [ -d "$REPO_SRC/custom/qml-patches" ]; then
+    mkdir -p "$LIVEWALL_PATCH_DIR"
+    cp -f "$REPO_SRC/custom/qml-patches/"*.qml "$LIVEWALL_PATCH_DIR/" 2>/dev/null || true
+fi
 if [ -d "$LIVEWALL_PATCH_DIR" ] && [ -d "/etc/xdg/quickshell/caelestia" ]; then
     cp -f "$LIVEWALL_PATCH_DIR/Wallpapers.qml" /etc/xdg/quickshell/caelestia/services/Wallpapers.qml
     cp -f "$LIVEWALL_PATCH_DIR/WallpaperItem.qml" /etc/xdg/quickshell/caelestia/modules/launcher/items/WallpaperItem.qml

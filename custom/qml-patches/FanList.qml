@@ -10,6 +10,7 @@ import Caelestia.Services
 import qs.components
 import qs.components.controls
 import qs.services
+import qs.utils
 
 Item {
     id: root
@@ -221,7 +222,7 @@ Item {
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Tr.tr("CPU %1°C").arg(Math.round(Cpu.temperature))
-                        font: Tokens.font.label.medium
+                        font: Tokens.font.body.small
                         color: Colours.palette.m3onSurfaceVariant
                     }
                 }
@@ -248,7 +249,7 @@ Item {
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Tr.tr("GPU %1°C").arg(Math.round(Gpu.temperature))
-                        font: Tokens.font.label.medium
+                        font: Tokens.font.body.small
                         color: Colours.palette.m3onSurfaceVariant
                     }
                 }

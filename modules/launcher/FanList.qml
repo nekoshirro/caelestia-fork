@@ -216,13 +216,13 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "memory"
                         color: Colours.palette.m3primary
-                        fontStyle: Tokens.font.icon.builders.small.scale(0.8).build()
+                        fontStyle: Tokens.font.icon.extraSmall
                     }
 
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Tr.tr("CPU %1°C").arg(Math.round(Cpu.temperature))
-                        font: Tokens.font.label.medium
+                        font: Tokens.font.body.small
                         color: Colours.palette.m3onSurfaceVariant
                     }
                 }
@@ -243,13 +243,13 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "videogame_asset"
                         color: Colours.palette.m3primary
-                        fontStyle: Tokens.font.icon.builders.small.scale(0.8).build()
+                        fontStyle: Tokens.font.icon.extraSmall
                     }
 
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Tr.tr("GPU %1°C").arg(Math.round(Gpu.temperature))
-                        font: Tokens.font.label.medium
+                        font: Tokens.font.body.small
                         color: Colours.palette.m3onSurfaceVariant
                     }
                 }

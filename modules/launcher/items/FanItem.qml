@@ -25,7 +25,7 @@ Item {
     function applyMode(): void {
         if (!root.modelData?.cmd)
             return;
-        Quickshell.execDetached(["caelestia-fan", root.modelData.cmd]);
+        Quickshell.execDetached(["/usr/local/bin/caelestia-fan", root.modelData.cmd]);
         root.screenState.launcher = false;
     }
 
@@ -110,7 +110,7 @@ Item {
 
                 horizontalAlignment: Text.AlignHCenter
                 text: root.modelData.desc
-                font: Tokens.font.label.medium
+                font: Tokens.font.body.small
                 color: root.isActive
                     ? Qt.alpha(Colours.palette.m3onPrimaryContainer, 0.8)
                     : Colours.palette.m3onSurfaceVariant
@@ -147,7 +147,7 @@ Item {
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.isActive ? Tr.tr("ACTIVE") : root.modelData.ledShort
-                        font: Tokens.font.label.small
+                        font: Tokens.font.body.small
                         color: root.isActive
                             ? Colours.palette.m3onPrimary
                             : Colours.palette.m3onSurfaceVariant
@@ -155,21 +155,13 @@ Item {
                 }
             }
         }
+    }
 
-        // MouseArea with StateLayer to receive all clicks and display Material 3 ripples
-        MouseArea {
-            id: mouseArea
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            hoverEnabled: true
-            onClicked: root.applyMode()
-
-            StateLayer {
-                radius: card.radius
-                manualHoverOverride: mouseArea.containsMouse
-                manualPressOverride: mouseArea.pressed
-            }
-        }
+    StateLayer {
+        id: stateLayer
+        anchors.fill: parent
+        radius: card.radius
+        onClicked: root.applyMode()
     }
 
     scale: root.isCurrent ? 1.03 : 1.0

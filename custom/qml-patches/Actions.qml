@@ -12,6 +12,8 @@ import qs.utils
 Searcher {
     id: root
 
+    property bool fanOpen: false
+
     function transformSearch(search: string): string {
         return search.slice(GlobalConfig.launcher.actionPrefix.length);
     }
@@ -36,7 +38,7 @@ Searcher {
                     name: "Fan",
                     description: "Thermal & fan modes slider (Quiet, Balanced, Performance, Maximum, Dust Clean)",
                     icon: "mode_fan",
-                    command: ["autocomplete", "fan"],
+                    command: ["openFan"],
                     enabled: true,
                     dangerous: false
                 }
@@ -59,7 +61,10 @@ Searcher {
             if (command.length === 0)
                 return;
 
-            if (command[0] === "autocomplete" && command.length > 1) {
+            if (command[0] === "openFan") {
+                root.fanOpen = true;
+                list.search.text = `${GlobalConfig.launcher.actionPrefix}fan `;
+            } else if (command[0] === "autocomplete" && command.length > 1) {
                 list.search.text = `${GlobalConfig.launcher.actionPrefix}${command[1]} `;
             } else if (command[0] === "setMode" && command.length > 1) {
                 list.screenState.launcher = false;

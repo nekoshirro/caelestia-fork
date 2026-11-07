@@ -7,6 +7,7 @@ import qs.components
 import qs.components.controls
 import qs.services
 import qs.utils
+import qs.modules.launcher.services
 
 Item {
     id: root
@@ -20,11 +21,7 @@ Item {
     required property int rounding
 
     readonly property bool showWallpapers: search.text === `${GlobalConfig.launcher.actionPrefix}wallpaper` || search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}wallpaper `)
-    readonly property bool showFan: {
-        const t = search.text.trim().toLowerCase();
-        const p = GlobalConfig.launcher.actionPrefix.toLowerCase();
-        return t === `${p}fan` || t.startsWith(`${p}fan `);
-    }
+    readonly property bool showFan: Actions.fanOpen && (search.text.toLowerCase().includes("fan") || search.text === "")
     readonly property var currentList: showWallpapers ? wallpaperList.item : showFan ? fanList.item : appList.item // Can be either ListView or PathView, so can't type properly
     property string animState: showWallpapers ? "wallpapers" : showFan ? "fan" : "apps"
 
@@ -63,7 +60,7 @@ Item {
 
             PropertyChanges {
                 root.implicitWidth: fanList.item?.implicitWidth ?? 740
-                root.implicitHeight: fanList.item?.implicitHeight ?? 208
+                root.implicitHeight: fanList.item?.implicitHeight ?? 222
                 fanList.active: true
             }
         }
@@ -201,5 +198,27 @@ Item {
         enabled: root.screenState.launcher
 
         Anim {}
+    }
+
+    Connections {
+        function onTextChanged(): void {
+            const p = GlobalConfig.launcher.actionPrefix.toLowerCase();
+            const t = root.search.text.trim().toLowerCase();
+            if (!t.startsWith(p) || !t.includes("fan")) {
+                Actions.fanOpen = false;
+            }
+        }
+
+        target: root.search
+    }
+
+    Connections {
+        function onLauncherChanged(): void {
+            if (!root.screenState.launcher) {
+                Actions.fanOpen = false;
+            }
+        }
+
+        target: root.screenState
     }
 }
