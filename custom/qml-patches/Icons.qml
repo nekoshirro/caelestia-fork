@@ -118,7 +118,8 @@ Singleton {
         [["update"], "update"],
         [["unable to"], "deployed_code_alert"],
         [["profile"], "person"],
-        [["file"], "folder_copy"]
+        [["file"], "folder_copy"],
+        [["clipboard", "cliphist", "assignment"], "assignment"]
     ]
     // qmlformat on
 
@@ -199,9 +200,14 @@ Singleton {
         return weatherIcons[code] ?? "air";
     }
 
-    function getNotifIcon(summary: string, urgency: int): string {
+    function getNotifIcon(summary: string, urgency: int, appIcon = ""): string {
         const fallback = urgency === NotificationUrgency.Critical ? "release_alert" : "chat";
-        return matchIcon(summary.toLowerCase(), notifIconRules, fallback);
+        if (appIcon && appIcon.length > 0) {
+            const iconMatch = matchIcon(appIcon.toLowerCase(), notifIconRules, "");
+            if (iconMatch)
+                return iconMatch;
+        }
+        return matchIcon((summary ?? "").toLowerCase(), notifIconRules, fallback);
     }
 
     function getVolumeIcon(volume: real, isMuted: bool): string {

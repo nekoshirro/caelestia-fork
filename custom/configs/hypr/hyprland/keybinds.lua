@@ -210,7 +210,7 @@ create_bind(vars.kbClipboard, hl.dsp.exec_cmd("pkill fuzzel || caelestia clipboa
 create_bind(vars.kbClipboardDel, hl.dsp.exec_cmd("pkill fuzzel || caelestia clipboard -d"))
 create_bind(
     vars.kbClipboardClear,
-    hl.dsp.exec_cmd("cliphist wipe && wl-copy --clear && notify-send -a Caelestia -i edit-clear 'Clipboard' 'Clipboard history cleared'")
+    hl.dsp.exec_cmd("cliphist wipe && wl-copy --clear && notify-send -a Caelestia 'Clipboard' 'Clipboard history cleared'")
 )
 create_bind(vars.kbEmoji, hl.dsp.exec_cmd("pkill fuzzel || caelestia emoji -p"))
 create_bind(
