@@ -14,6 +14,7 @@ Searcher {
 
     property bool fanOpen: false
     property bool presentationOpen: false
+    property bool systemAppsOpen: false
 
     function transformSearch(search: string): string {
         return search.slice(GlobalConfig.launcher.actionPrefix.length);
@@ -30,8 +31,8 @@ Searcher {
             const baseActions = GlobalConfig.launcher.actions.values.filter(a =>
                 a.enabled
                 && (enableDangerous || !a.dangerous)
-                && (!a.name || (!a.name.toLowerCase().includes("fan") && !a.name.toLowerCase().includes("presentation") && !a.name.toLowerCase().includes("project")))
-                && (!a.command || (!a.command.some(c => c.toLowerCase().includes("fan")) && !a.command.some(c => c.toLowerCase().includes("caelestia-display"))))
+                && (!a.name || (!a.name.toLowerCase().includes("fan") && !a.name.toLowerCase().includes("presentation") && !a.name.toLowerCase().includes("project") && !a.name.toLowerCase().includes("systemapps")))
+                && (!a.command || (!a.command.some(c => c.toLowerCase().includes("fan")) && !a.command.some(c => c.toLowerCase().includes("caelestia-display")) && !a.command.some(c => c.toLowerCase().includes("opensystemapps"))))
             );
             return [
                 ...baseActions,
@@ -53,9 +54,9 @@ Searcher {
                 },
                 {
                     name: "Systemapps",
-                    description: "Daftar 16 aplikasi sistem & utilitas",
+                    description: "System & diagnostic utilities (16 tools)",
                     icon: "build",
-                    command: ["autocomplete", "systemapps"],
+                    command: ["openSystemApps"],
                     enabled: true,
                     dangerous: false
                 }
@@ -84,6 +85,9 @@ Searcher {
             } else if (command[0] === "openPresentation") {
                 root.presentationOpen = true;
                 list.search.text = `${GlobalConfig.launcher.actionPrefix}presentation `;
+            } else if (command[0] === "openSystemApps") {
+                root.systemAppsOpen = true;
+                list.search.text = `${GlobalConfig.launcher.actionPrefix}systemapps `;
             } else if (command[0] === "autocomplete" && command.length > 1) {
                 list.search.text = `${GlobalConfig.launcher.actionPrefix}${command[1]} `;
             } else if (command[0] === "setMode" && command.length > 1) {

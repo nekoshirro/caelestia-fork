@@ -23,8 +23,9 @@ Item {
     readonly property bool showWallpapers: search.text === `${GlobalConfig.launcher.actionPrefix}wallpaper` || search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}wallpaper `)
     readonly property bool showFan: Actions.fanOpen && (search.text.toLowerCase().includes("fan") || search.text === "")
     readonly property bool showPresentation: Actions.presentationOpen && (search.text.toLowerCase().includes("presentation") || search.text.toLowerCase().includes("project") || search.text === "")
-    readonly property var currentList: showWallpapers ? wallpaperList.item : showFan ? fanList.item : showPresentation ? presentationList.item : appList.item // Can be either ListView or PathView, so can't type properly
-    property string animState: showWallpapers ? "wallpapers" : showFan ? "fan" : showPresentation ? "presentation" : "apps"
+    readonly property bool showSystemApps: (Actions.systemAppsOpen || search.text.toLowerCase().startsWith(`${GlobalConfig.launcher.actionPrefix}system`)) && search.text.startsWith(GlobalConfig.launcher.actionPrefix)
+    readonly property var currentList: showWallpapers ? wallpaperList.item : showFan ? fanList.item : showPresentation ? presentationList.item : showSystemApps ? systemAppsList.item : appList.item // Can be either ListView or PathView, so can't type properly
+    property string animState: showWallpapers ? "wallpapers" : showFan ? "fan" : showPresentation ? "presentation" : showSystemApps ? "systemapps" : "apps"
 
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
@@ -72,6 +73,15 @@ Item {
                 root.implicitWidth: presentationList.item?.implicitWidth ?? 740
                 root.implicitHeight: presentationList.item?.implicitHeight ?? 222
                 presentationList.active: true
+            }
+        },
+        State {
+            name: "systemapps"
+
+            PropertyChanges {
+                root.implicitWidth: systemAppsList.item?.implicitWidth ?? 760
+                root.implicitHeight: systemAppsList.item?.implicitHeight ?? 310
+                systemAppsList.active: true
             }
         }
     ]
@@ -171,6 +181,26 @@ Item {
         }
     }
 
+    Loader {
+        id: systemAppsList
+
+        asynchronous: false
+        active: false
+
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+
+        sourceComponent: SystemAppsList {
+            objectName: "launcherSystemAppsList"
+
+            search: root.search
+            screenState: root.screenState
+            panels: root.panels
+            content: root.content
+        }
+    }
+
     Row {
         id: empty
 
@@ -184,7 +214,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
 
         MaterialIcon {
-            text: root.state === "wallpapers" ? "wallpaper_slideshow" : root.state === "fan" ? "mode_fan" : root.state === "presentation" ? "present_to_all" : "manage_search"
+            text: root.state === "wallpapers" ? "wallpaper_slideshow" : root.state === "fan" ? "mode_fan" : root.state === "presentation" ? "present_to_all" : root.state === "systemapps" ? "build" : "manage_search"
             color: Colours.palette.m3onSurfaceVariant
             fontStyle: Tokens.font.icon.extraLarge
 
@@ -195,7 +225,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
 
             StyledText {
-                text: root.state === "wallpapers" ? Tr.tr("No wallpapers found") : root.state === "fan" ? Tr.tr("No matching fan profile") : root.state === "presentation" ? Tr.tr("No matching display mode") : Tr.tr("No results")
+                text: root.state === "wallpapers" ? Tr.tr("No wallpapers found") : root.state === "fan" ? Tr.tr("No matching fan profile") : root.state === "presentation" ? Tr.tr("No matching display mode") : root.state === "systemapps" ? Tr.tr("No matching system tools") : Tr.tr("No results")
                 color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.body.builders.large.weight(Font.Medium).build()
             }
@@ -240,6 +270,9 @@ Item {
             if (!t.startsWith(p) || (!t.includes("presentation") && !t.includes("project"))) {
                 Actions.presentationOpen = false;
             }
+            if (!t.startsWith(p) || !t.includes("system")) {
+                Actions.systemAppsOpen = false;
+            }
         }
 
         target: root.search
@@ -250,6 +283,7 @@ Item {
             if (!root.screenState.launcher) {
                 Actions.fanOpen = false;
                 Actions.presentationOpen = false;
+                Actions.systemAppsOpen = false;
             }
         }
 

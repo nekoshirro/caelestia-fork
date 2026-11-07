@@ -196,6 +196,31 @@ Scope {
     }
 
     IpcHandler {
+        function open(): void {
+            if (root.hasFullscreen)
+                return;
+            Actions.systemAppsOpen = true;
+            const screenState = ShellState.forActive();
+            screenState.launcher = true;
+        }
+
+        function toggle(): void {
+            if (root.hasFullscreen)
+                return;
+            const screenState = ShellState.forActive();
+            if (screenState.launcher && Actions.systemAppsOpen) {
+                screenState.launcher = false;
+                Actions.systemAppsOpen = false;
+            } else {
+                Actions.systemAppsOpen = true;
+                screenState.launcher = true;
+            }
+        }
+
+        target: "systemapps"
+    }
+
+    IpcHandler {
         function info(title: string, message: string, icon: string): void {
             Toaster.toast(title, message, icon, Toast.Info);
         }

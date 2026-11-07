@@ -29,10 +29,6 @@ StyledListView {
     function stateForText(text: string): string {
         const prefix = GlobalConfig.launcher.actionPrefix;
         if (text.startsWith(prefix)) {
-            const lower = text.toLowerCase();
-            if (lower.startsWith(`${prefix}systemapps`) || lower.startsWith(`${prefix}system`))
-                return "apps";
-
             for (const action of ["calc", "scheme", "variant"])
                 if (text.startsWith(`${prefix}${action} `))
                     return action;

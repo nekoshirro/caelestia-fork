@@ -75,13 +75,14 @@ Item {
                 } else if (list.showPresentation) {
                     currentItem.applyMode();
                     root.screenState.launcher = false;
+                } else if (list.showSystemApps) {
+                    currentItem.launchApp();
+                    root.screenState.launcher = false;
                 } else if (text.startsWith(GlobalConfig.launcher.actionPrefix)) {
                     if (text.startsWith(`${GlobalConfig.launcher.actionPrefix}calc `))
                         currentItem.onClicked();
                     else
                         currentItem.modelData.onClicked(list.currentList);
-                } else if (currentItem.modelData?.id === "systemapps" || currentItem.modelData?.id === "systemapps.desktop") {
-                    Apps.launch(currentItem.modelData);
                 } else {
                     Apps.launch(currentItem.modelData);
                     root.screenState.launcher = false;
@@ -89,10 +90,20 @@ Item {
             }
         }
 
-        Keys.onUpPressed: list.currentList?.decrementCurrentIndex()
-        Keys.onDownPressed: list.currentList?.incrementCurrentIndex()
+        Keys.onUpPressed: {
+            if (list.showSystemApps)
+                list.currentList?.moveUp();
+            else
+                list.currentList?.decrementCurrentIndex();
+        }
+        Keys.onDownPressed: {
+            if (list.showSystemApps)
+                list.currentList?.moveDown();
+            else
+                list.currentList?.incrementCurrentIndex();
+        }
         Keys.onLeftPressed: event => {
-            if (list.showFan || list.showPresentation || list.showWallpapers) {
+            if (list.showFan || list.showPresentation || list.showWallpapers || list.showSystemApps) {
                 list.currentList?.decrementCurrentIndex();
                 event.accepted = true;
             } else {
@@ -100,7 +111,7 @@ Item {
             }
         }
         Keys.onRightPressed: event => {
-            if (list.showFan || list.showPresentation || list.showWallpapers) {
+            if (list.showFan || list.showPresentation || list.showWallpapers || list.showSystemApps) {
                 list.currentList?.incrementCurrentIndex();
                 event.accepted = true;
             } else {
@@ -139,6 +150,8 @@ Item {
                     search.text = "";
                 } else if (Actions.presentationOpen) {
                     search.text = `${GlobalConfig.launcher.actionPrefix}presentation `;
+                } else if (Actions.systemAppsOpen) {
+                    search.text = `${GlobalConfig.launcher.actionPrefix}systemapps `;
                 }
             }
 
@@ -157,15 +170,13 @@ Item {
                 }
             }
 
-            target: Actions
-        }
-
-        Connections {
-            function onOpenSystemApps(): void {
-                search.text = `${GlobalConfig.launcher.actionPrefix}systemapps `;
+            function onSystemAppsOpenChanged(): void {
+                if (Actions.systemAppsOpen) {
+                    search.text = `${GlobalConfig.launcher.actionPrefix}systemapps `;
+                }
             }
 
-            target: Apps
+            target: Actions
         }
     }
 }

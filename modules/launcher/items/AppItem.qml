@@ -21,10 +21,6 @@ Item {
     StateLayer {
         radius: Tokens.rounding.large
         onClicked: {
-            if (root.modelData?.id === "systemapps" || root.modelData?.id === "systemapps.desktop") {
-                Apps.launch(root.modelData);
-                return;
-            }
             Apps.launch(root.modelData);
             root.screenState.launcher = false;
         }

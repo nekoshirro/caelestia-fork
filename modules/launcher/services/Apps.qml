@@ -8,8 +8,6 @@ import qs.utils
 Searcher {
     id: root
 
-    signal openSystemApps()
-
     readonly property var systemAppIds: [
         "btop",
         "cmake-gui",
@@ -36,11 +34,6 @@ Searcher {
     }
 
     function launch(entry: DesktopEntry): void {
-        if (entry.id === "systemapps" || entry.id === "systemapps.desktop") {
-            root.openSystemApps();
-            return;
-        }
-
         appDb.incrementFrequency(entry.id);
 
         if (entry.runInTerminal)
@@ -190,36 +183,7 @@ Searcher {
         if (!list || !list.length)
             return [];
 
-        const actionPrefix = GlobalConfig.launcher.actionPrefix || ">";
-        const isSystemApps = q.toLowerCase().startsWith(`${actionPrefix}systemapps`) || q.toLowerCase().startsWith(`${actionPrefix}system`);
-
-        if (isSystemApps) {
-            const filterText = q.replace(new RegExp(`^\\${actionPrefix}(systemapps|system)\\s*`, "i"), "").trim().toLowerCase();
-            const sysItems = [...list].filter(a => a && a.entry && root.isSystemApp(a.entry.id));
-
-            if (!filterText) {
-                sysItems.sort((a, b) =>
-                    (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" })
-                );
-                return dedupe(sysItems.map(a => a.entry));
-            }
-
-            const filterTerms = filterText.split(/\s+/).filter(Boolean);
-            const scoredSys = [];
-            for (const item of sysItems) {
-                const score = scoreApp(item, filterTerms, "");
-                if (score > 0)
-                    scoredSys.push({ score: score, item: item });
-            }
-            scoredSys.sort((a, b) => {
-                if (b.score !== a.score)
-                    return b.score - a.score;
-                return (a.item.name || "").localeCompare(b.item.name || "", undefined, { sensitivity: "base" });
-            });
-            return dedupe(scoredSys.map(s => s.item.entry));
-        }
-
-        // For normal searches, exclude all systemAppIds
+        // Exclude systemAppIds from the main launcher search list
         const activeList = [...list].filter(a => a && a.entry && !root.isSystemApp(a.entry.id));
 
         // When query is empty -> strictly alphabetical A-Z order by name
