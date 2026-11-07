@@ -25,6 +25,7 @@ python-secretstorage
 ufw
 zram-generator
 sbctl
+fwupd
 trash-cli
 7zip
 unrar
