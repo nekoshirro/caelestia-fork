@@ -288,7 +288,24 @@ else
     sudo rm -f "$SUDOERS_FILE"
 fi
 
-# Secure Boot Management (sbctl)
+# Secure Boot Management & Kernel Lockdown
+if [ -f /etc/kernel/cmdline ] && ! grep -q "lockdown=" /etc/kernel/cmdline; then
+    log "Configuring kernel lockdown=integrity in /etc/kernel/cmdline..."
+    current_cmdline=$(tr '\n' ' ' < /etc/kernel/cmdline | sed -e 's/[[:space:]]\+/ /g' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+    echo "$current_cmdline lockdown=integrity" | sudo tee /etc/kernel/cmdline >/dev/null
+    if command -v mkinitcpio >/dev/null 2>&1; then
+        sudo mkinitcpio -P >/dev/null 2>&1 || true
+    fi
+    ok "Configured kernel lockdown=integrity for UKI/systemd-boot."
+elif [ -f /etc/default/grub ] && ! grep -q "lockdown=" /etc/default/grub; then
+    log "Configuring kernel lockdown=integrity in /etc/default/grub..."
+    sudo sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"/GRUB_CMDLINE_LINUX_DEFAULT="\1 lockdown=integrity"/' /etc/default/grub
+    if command -v grub-mkconfig >/dev/null 2>&1; then
+        sudo grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || true
+    fi
+    ok "Configured kernel lockdown=integrity in GRUB."
+fi
+
 if command -v sbctl >/dev/null 2>&1; then
     log "Checking Secure Boot configuration (sbctl)..."
     # Auto-enroll keys if UEFI is currently in Setup Mode
