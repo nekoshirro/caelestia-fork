@@ -57,6 +57,9 @@ libpulse
 gst-plugin-pipewire
 easyeffects
 lsp-plugins
+calf
+zam-plugins-lv2
+mda.lv2
 ffmpegthumbnailer
 
 # File Management & System Tools

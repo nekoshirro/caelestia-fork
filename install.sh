@@ -481,6 +481,23 @@ if [ -f "$SCRIPT_DIR/custom/configs/mimeapps.list" ]; then
     cp -f "$SCRIPT_DIR/custom/configs/mimeapps.list" "$HOME/.config/mimeapps.list"
 fi
 
+# EasyEffects DSP audio presets & configuration (Loudness+Autogain, Dolby Atmos, IRS)
+if [ -d "$SCRIPT_DIR/custom/configs/easyeffects" ]; then
+    mkdir -p "$HOME/.config/easyeffects/db" \
+             "$HOME/.local/share/easyeffects/output" \
+             "$HOME/.local/share/easyeffects/irs"
+    if [ -d "$SCRIPT_DIR/custom/configs/easyeffects/output" ]; then
+        cp -rf "$SCRIPT_DIR/custom/configs/easyeffects/output/"* "$HOME/.local/share/easyeffects/output/"
+    fi
+    if [ -d "$SCRIPT_DIR/custom/configs/easyeffects/irs" ]; then
+        cp -rf "$SCRIPT_DIR/custom/configs/easyeffects/irs/"* "$HOME/.local/share/easyeffects/irs/"
+    fi
+    if [ -f "$SCRIPT_DIR/custom/configs/easyeffects/db/easyeffectsrc" ]; then
+        cp -f "$SCRIPT_DIR/custom/configs/easyeffects/db/easyeffectsrc" "$HOME/.config/easyeffects/db/easyeffectsrc"
+    fi
+    ok "EasyEffects presets and Loudness+Autogain profile deployed."
+fi
+
 # User systemd units
 if [ -f "$SCRIPT_DIR/custom/configs/systemd/filee.service" ]; then
     cp -f "$SCRIPT_DIR/custom/configs/systemd/filee.service" "$HOME/.config/systemd/user/"

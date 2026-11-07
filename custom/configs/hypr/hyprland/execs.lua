@@ -25,6 +25,12 @@ hl.on("hyprland.start", function()
     -- Forward bluetooth media commands to MPRIS
     hl.exec_cmd("mpris-proxy")
 
+    -- Keyboard RGB lighting (Lenovo Legion)
+    hl.exec_cmd("legionaura wave ltr --speed 4 --brightness 2")
+
+    -- Audio DSP effects service (EasyEffects)
+    hl.exec_cmd("sleep 2 && easyeffects --service-mode")
+
     -- Start shell
     hl.exec_cmd("caelestia shell -d")
     hl.exec_cmd("sleep 2 && caelestia shell idleInhibitor enable")
