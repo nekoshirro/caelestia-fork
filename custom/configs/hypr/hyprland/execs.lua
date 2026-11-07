@@ -29,7 +29,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("legionaura wave ltr --speed 4 --brightness 2")
 
     -- Audio DSP effects service (EasyEffects)
-    hl.exec_cmd("sleep 2 && easyeffects --service-mode")
+    hl.exec_cmd("sleep 2 && easyeffects --service-mode --hide-window -l Loudness+Autogain")
 
     -- Start shell
     hl.exec_cmd("caelestia shell -d")
