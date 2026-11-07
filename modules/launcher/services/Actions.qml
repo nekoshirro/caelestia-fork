@@ -54,7 +54,7 @@ Searcher {
                 },
                 {
                     name: "Systemapps",
-                    description: "System & diagnostic utilities (16 tools)",
+                    description: "System & diagnostic utilities",
                     icon: "build",
                     command: ["openSystemApps"],
                     enabled: true,
