@@ -139,7 +139,7 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "gameMode"
                     delegate: Toggle {
-                        icon: "gamepad"
+                        icon: "sports_esports"
                         checked: RuntimeState.gameMode
                         onClicked: RuntimeState.gameMode = !RuntimeState.gameMode
                     }
