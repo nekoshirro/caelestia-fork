@@ -20,48 +20,181 @@ Searcher {
             entry.execute();
     }
 
-    function search(search: string): var {
-        const prefix = GlobalConfig.launcher.specialPrefix;
+    function getWords(str: string): var {
+        if (!str)
+            return [];
+        return str.toLowerCase().split(/[\s;,:.\-_/\\()\[\]{}"]+/).filter(Boolean);
+    }
 
-        if (search.startsWith(`${prefix}i `)) {
-            keys = ["id", "name"];
-            weights = [0.9, 0.1];
-        } else if (search.startsWith(`${prefix}c `)) {
-            keys = ["categories", "name"];
-            weights = [0.9, 0.1];
-        } else if (search.startsWith(`${prefix}d `)) {
-            keys = ["comment", "name"];
-            weights = [0.9, 0.1];
-        } else if (search.startsWith(`${prefix}e `)) {
-            keys = ["execString", "name"];
-            weights = [0.9, 0.1];
-        } else if (search.startsWith(`${prefix}w `)) {
-            keys = ["startupClass", "name"];
-            weights = [0.9, 0.1];
-        } else if (search.startsWith(`${prefix}g `)) {
-            keys = ["genericName", "name"];
-            weights = [0.9, 0.1];
-        } else if (search.startsWith(`${prefix}k `)) {
-            keys = ["keywords", "name"];
-            weights = [0.9, 0.1];
-        } else {
-            // Default search now matches name, generic name, comments/descriptions, keywords, and categories!
-            keys = ["name", "genericName", "comment", "keywords", "categories"];
-            weights = [1.0, 0.8, 0.6, 0.5, 0.4];
+    function matchField(val: string, term: string, weights: var): real {
+        if (!val || !term)
+            return 0;
+        const valLower = val.toLowerCase();
+        const t = term.toLowerCase();
 
-            if (!search.startsWith(`${prefix}t `)) {
-                if (!search.trim()) {
-                    // Empty search -> strictly alphabetical order (A-Z)
-                    return dedupe([...list].sort((a, b) => (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" })).map(e => e.entry));
-                }
-                return dedupe(query(search).map(e => e.entry));
+        if (valLower === t)
+            return weights.exact;
+
+        const words = getWords(valLower);
+        if (words.includes(t))
+            return weights.word;
+
+        if (valLower.startsWith(t))
+            return weights.prefix;
+
+        if (words.some(w => w.startsWith(t)))
+            return weights.wordPrefix;
+
+        // Substring match: require >= 3 chars to prevent single/double letter false positives
+        if (t.length >= 3 && valLower.includes(t))
+            return weights.sub;
+
+        return 0;
+    }
+
+    function scoreApp(app: var, terms: var, targetField: string): real {
+        let totalScore = 0;
+
+        for (const t of terms) {
+            let termScore = 0;
+
+            if (targetField) {
+                const val = (app && app[targetField]) ? String(app[targetField]) : "";
+                termScore = matchField(val, t, {
+                    exact: 1000,
+                    word: 800,
+                    prefix: 600,
+                    wordPrefix: 500,
+                    sub: 200
+                });
+            } else {
+                const sName = matchField(app.name, t, {
+                    exact: 1200,
+                    word: 1000,
+                    prefix: 850,
+                    wordPrefix: 750,
+                    sub: 300
+                });
+                const sGeneric = matchField(app.genericName, t, {
+                    exact: 650,
+                    word: 600,
+                    prefix: 500,
+                    wordPrefix: 450,
+                    sub: 250
+                });
+                const sKeywords = matchField(app.keywords, t, {
+                    exact: 500,
+                    word: 450,
+                    prefix: 400,
+                    wordPrefix: 350,
+                    sub: 200
+                });
+                const sId = matchField(app.id, t, {
+                    exact: 400,
+                    word: 350,
+                    prefix: 350,
+                    wordPrefix: 300,
+                    sub: 200
+                });
+                const sComment = matchField(app.comment, t, {
+                    exact: 300,
+                    word: 200,
+                    prefix: 150,
+                    wordPrefix: 150,
+                    sub: 80
+                });
+                const sCategories = matchField(app.categories, t, {
+                    exact: 150,
+                    word: 120,
+                    prefix: 100,
+                    wordPrefix: 90,
+                    sub: 50
+                });
+
+                termScore = Math.max(sName, sGeneric, sKeywords, sId, sComment, sCategories);
             }
+
+            if (termScore <= 0)
+                return 0;
+
+            totalScore += termScore;
         }
 
-        const results = dedupe(query(search.slice(prefix.length + 2)).map(e => e.entry));
-        if (search.startsWith(`${prefix}t `))
-            return results.filter(a => a.runInTerminal);
-        return results;
+        return totalScore;
+    }
+
+    function search(searchStr: string): var {
+        const prefix = GlobalConfig.launcher.specialPrefix || "?";
+        let q = (searchStr || "").trim();
+        let targetField = "";
+        let terminalOnly = false;
+
+        if (q.startsWith(`${prefix}i `)) {
+            targetField = "id";
+            q = q.slice(prefix.length + 2).trim();
+        } else if (q.startsWith(`${prefix}c `)) {
+            targetField = "categories";
+            q = q.slice(prefix.length + 2).trim();
+        } else if (q.startsWith(`${prefix}d `)) {
+            targetField = "comment";
+            q = q.slice(prefix.length + 2).trim();
+        } else if (q.startsWith(`${prefix}e `)) {
+            targetField = "execString";
+            q = q.slice(prefix.length + 2).trim();
+        } else if (q.startsWith(`${prefix}w `)) {
+            targetField = "startupClass";
+            q = q.slice(prefix.length + 2).trim();
+        } else if (q.startsWith(`${prefix}g `)) {
+            targetField = "genericName";
+            q = q.slice(prefix.length + 2).trim();
+        } else if (q.startsWith(`${prefix}k `)) {
+            targetField = "keywords";
+            q = q.slice(prefix.length + 2).trim();
+        } else if (q.startsWith(`${prefix}t`)) {
+            terminalOnly = true;
+            q = q.slice(prefix.length + 1).trim();
+        }
+
+        if (!list || !list.length)
+            return [];
+
+        // When query is empty -> strictly alphabetical A-Z order by name
+        if (!q) {
+            const sorted = [...list].filter(a => a && a.entry).sort((a, b) =>
+                (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" })
+            );
+            if (terminalOnly)
+                return dedupe(sorted.filter(a => a.entry && a.entry.runInTerminal).map(a => a.entry));
+            return dedupe(sorted.map(a => a.entry));
+        }
+
+        const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+        if (!terms.length)
+            return [];
+
+        const scored = [];
+        for (const item of list) {
+            if (!item || !item.entry)
+                continue;
+            if (terminalOnly && !item.entry.runInTerminal)
+                continue;
+
+            const score = scoreApp(item, terms, targetField);
+            if (score > 0)
+                scored.push({
+                    score: score,
+                    item: item
+                });
+        }
+
+        // Sort by score descending; on tie, sort alphabetically A-Z
+        scored.sort((a, b) => {
+            if (b.score !== a.score)
+                return b.score - a.score;
+            return (a.item.name || "").localeCompare(b.item.name || "", undefined, { sensitivity: "base" });
+        });
+
+        return dedupe(scored.map(s => s.item.entry));
     }
 
     function dedupe(entries: var): var {
@@ -79,15 +212,15 @@ Searcher {
     }
 
     function selector(item: var): string {
-        return keys.map(k => (item && item[k]) ? item[k] : "").join(" ");
+        return (item && item.name) ? item.name : "";
     }
 
-    // Default keys and weights for initial Finder and fuzzy indexing
-    keys: ["name", "genericName", "comment", "keywords", "categories"]
-    weights: [1.0, 0.8, 0.6, 0.5, 0.4]
+    key: "name"
+    keys: ["name"]
+    weights: [1.0]
 
     list: appDb.apps
-    useFuzzy: GlobalConfig.launcher.useFuzzy.apps
+    useFuzzy: false
 
     AppDb {
         id: appDb
