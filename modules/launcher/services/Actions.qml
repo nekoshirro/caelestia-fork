@@ -50,6 +50,14 @@ Searcher {
                     command: ["openPresentation"],
                     enabled: true,
                     dangerous: false
+                },
+                {
+                    name: "Systemapps",
+                    description: "Daftar 16 aplikasi sistem & utilitas",
+                    icon: "build",
+                    command: ["autocomplete", "systemapps"],
+                    enabled: true,
+                    dangerous: false
                 }
             ];
         }

@@ -80,6 +80,8 @@ Item {
                         currentItem.onClicked();
                     else
                         currentItem.modelData.onClicked(list.currentList);
+                } else if (currentItem.modelData?.id === "systemapps" || currentItem.modelData?.id === "systemapps.desktop") {
+                    Apps.launch(currentItem.modelData);
                 } else {
                     Apps.launch(currentItem.modelData);
                     root.screenState.launcher = false;
@@ -156,6 +158,14 @@ Item {
             }
 
             target: Actions
+        }
+
+        Connections {
+            function onOpenSystemApps(): void {
+                search.text = `${GlobalConfig.launcher.actionPrefix}systemapps `;
+            }
+
+            target: Apps
         }
     }
 }

@@ -121,6 +121,9 @@ if [ -d "$LIVEWALL_PATCH_DIR" ] && [ -d "/etc/xdg/quickshell/caelestia" ]; then
     if [ -f "$LIVEWALL_PATCH_DIR/AppList.qml" ]; then
         cp -f "$LIVEWALL_PATCH_DIR/AppList.qml" /etc/xdg/quickshell/caelestia/modules/launcher/AppList.qml
     fi
+    if [ -f "$LIVEWALL_PATCH_DIR/AppItem.qml" ]; then
+        cp -f "$LIVEWALL_PATCH_DIR/AppItem.qml" /etc/xdg/quickshell/caelestia/modules/launcher/items/AppItem.qml
+    fi
     if [ -f "$LIVEWALL_PATCH_DIR/Icons.qml" ]; then
         cp -f "$LIVEWALL_PATCH_DIR/Icons.qml" /etc/xdg/quickshell/caelestia/utils/Icons.qml
     fi
