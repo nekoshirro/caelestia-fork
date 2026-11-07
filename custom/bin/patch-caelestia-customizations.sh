@@ -130,6 +130,15 @@ if [ -d "$LIVEWALL_PATCH_DIR" ] && [ -d "/etc/xdg/quickshell/caelestia" ]; then
     if [ -f "$LIVEWALL_PATCH_DIR/NotifGroup.qml" ]; then
         cp -f "$LIVEWALL_PATCH_DIR/NotifGroup.qml" /etc/xdg/quickshell/caelestia/modules/sidebar/NotifGroup.qml
     fi
+    if [ -f "$LIVEWALL_PATCH_DIR/PresentationList.qml" ]; then
+        cp -f "$LIVEWALL_PATCH_DIR/PresentationList.qml" /etc/xdg/quickshell/caelestia/modules/launcher/PresentationList.qml
+    fi
+    if [ -f "$LIVEWALL_PATCH_DIR/PresentationItem.qml" ]; then
+        cp -f "$LIVEWALL_PATCH_DIR/PresentationItem.qml" /etc/xdg/quickshell/caelestia/modules/launcher/items/PresentationItem.qml
+    fi
+    if [ -f "$LIVEWALL_PATCH_DIR/Shortcuts.qml" ]; then
+        cp -f "$LIVEWALL_PATCH_DIR/Shortcuts.qml" /etc/xdg/quickshell/caelestia/daemons/Shortcuts.qml
+    fi
 fi
 
 # 8. ProtonVPN Keyring Newline Corruption Fix
@@ -488,6 +497,14 @@ if [ -n "$REPO_SRC" ]; then
     if [ -f "$REPO_SRC/custom/bin/caelestia-fan" ]; then
         cp -f "$REPO_SRC/custom/bin/caelestia-fan" /usr/local/bin/caelestia-fan
         chmod 755 /usr/local/bin/caelestia-fan
+    fi
+fi
+
+# 17. Caelestia Display & Projector Manager binary
+if [ -n "$REPO_SRC" ]; then
+    if [ -f "$REPO_SRC/custom/bin/caelestia-display" ]; then
+        cp -f "$REPO_SRC/custom/bin/caelestia-display" /usr/local/bin/caelestia-display
+        chmod 755 /usr/local/bin/caelestia-display
     fi
 fi
 

@@ -72,6 +72,9 @@ Item {
                 } else if (list.showFan) {
                     currentItem.applyMode();
                     root.screenState.launcher = false;
+                } else if (list.showPresentation) {
+                    currentItem.applyMode();
+                    root.screenState.launcher = false;
                 } else if (text.startsWith(GlobalConfig.launcher.actionPrefix)) {
                     if (text.startsWith(`${GlobalConfig.launcher.actionPrefix}calc `))
                         currentItem.onClicked();
@@ -87,7 +90,7 @@ Item {
         Keys.onUpPressed: list.currentList?.decrementCurrentIndex()
         Keys.onDownPressed: list.currentList?.incrementCurrentIndex()
         Keys.onLeftPressed: event => {
-            if (list.showFan || list.showWallpapers) {
+            if (list.showFan || list.showPresentation || list.showWallpapers) {
                 list.currentList?.decrementCurrentIndex();
                 event.accepted = true;
             } else {
@@ -95,7 +98,7 @@ Item {
             }
         }
         Keys.onRightPressed: event => {
-            if (list.showFan || list.showWallpapers) {
+            if (list.showFan || list.showPresentation || list.showWallpapers) {
                 list.currentList?.incrementCurrentIndex();
                 event.accepted = true;
             } else {
@@ -130,8 +133,11 @@ Item {
 
         Connections {
             function onLauncherChanged(): void {
-                if (!root.screenState.launcher)
+                if (!root.screenState.launcher) {
                     search.text = "";
+                } else if (Actions.presentationOpen) {
+                    search.text = `${GlobalConfig.launcher.actionPrefix}presentation `;
+                }
             }
 
             function onSessionChanged(): void {
@@ -140,6 +146,16 @@ Item {
             }
 
             target: root.screenState
+        }
+
+        Connections {
+            function onPresentationOpenChanged(): void {
+                if (Actions.presentationOpen) {
+                    search.text = `${GlobalConfig.launcher.actionPrefix}presentation `;
+                }
+            }
+
+            target: Actions
         }
     }
 }

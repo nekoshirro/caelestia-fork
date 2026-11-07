@@ -97,6 +97,11 @@ Singleton {
     ]
 
     readonly property var notifIconRules: [
+        [["duplicate", "mirror"], "present_to_all"],
+        [["extend"], "splitscreen"],
+        [["pc screen", "internal only", "laptop"], "laptop"],
+        [["projector", "second screen", "external only"], "tv"],
+        [["display", "presentation", "projection"], "present_to_all"],
         [["performance"], "speed"],
         [["quiet", "silent"], "volume_off"],
         [["balanced"], "balance"],

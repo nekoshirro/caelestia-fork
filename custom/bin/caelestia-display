@@ -2,7 +2,7 @@
 """
 caelestia-display: Multi-monitor and Projector Presentation Manager for Caelestia / Hyprland.
 Provides Windows-like 'Win + P' projection modes (Mirror/Duplicate, Extend, PC only, Second screen only),
-plus direct launching into GUI display configurator (wdisplays).
+plus native Caelestia Material You / M3 launcher integration and GUI display configurator fallback.
 """
 
 import sys
@@ -11,10 +11,26 @@ import json
 import subprocess
 from pathlib import Path
 
+STATE_DIR = Path.home() / ".local/state/caelestia"
+STATE_FILE = STATE_DIR / "display_mode"
 
-def send_notification(title: str, message: str, icon: str = "video-display"):
-    cmd = ["notify-send", "-a", "Caelestia Display", "-i", icon, title, message]
-    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def save_state(mode: str) -> None:
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        STATE_FILE.write_text(mode.strip() + "\n")
+    except Exception as e:
+        print(f"Failed to save display mode state: {e}", file=sys.stderr)
+
+
+def send_notification(title: str, message: str):
+    # Do not pass -i so Caelestia NotificationServer / NotificationItem automatically
+    # resolves the corresponding Material Symbol from Icons.qml tinted with dynamic Material You!
+    subprocess.run(
+        ["notify-send", "-a", "Caelestia Display", title, message],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
 
 
 def run_hyprctl(args: list[str]) -> subprocess.CompletedProcess:
@@ -65,40 +81,43 @@ def detect_monitors() -> tuple[str, list[str]]:
 
 def set_mirror(internal: str, externals: list[str]):
     if not externals:
-        send_notification("No External Display", "Cannot mirror: No external projector or monitor detected.", "dialog-warning")
+        send_notification("No External Display", "Cannot mirror: No external projector or monitor detected.")
         return False
 
     run_hyprctl(["keyword", "monitor", f"{internal},preferred,0x0,1"])
     for ext in externals:
         run_hyprctl(["keyword", "monitor", f"{ext},preferred,auto,1,mirror,{internal}"])
 
-    send_notification("Projection Mode: Duplicate", f"Mirroring screen {internal} to {', '.join(externals)}", "video-display")
+    save_state("mirror")
+    send_notification("Duplicate", f"Mirroring screen {internal} to {', '.join(externals)}")
     return True
 
 
 def set_extend_right(internal: str, externals: list[str]):
     if not externals:
-        send_notification("No External Display", "Cannot extend: No external projector or monitor detected.", "dialog-warning")
+        send_notification("No External Display", "Cannot extend: No external projector or monitor detected.")
         return False
 
     run_hyprctl(["keyword", "monitor", f"{internal},preferred,0x0,1"])
     for ext in externals:
         run_hyprctl(["keyword", "monitor", f"{ext},preferred,auto-right,1"])
 
-    send_notification("Projection Mode: Extend (Right)", f"Desktop extended to {', '.join(externals)} on right", "video-display")
+    save_state("extend")
+    send_notification("Extend", f"Desktop extended to {', '.join(externals)} on right")
     return True
 
 
 def set_extend_left(internal: str, externals: list[str]):
     if not externals:
-        send_notification("No External Display", "Cannot extend: No external projector or monitor detected.", "dialog-warning")
+        send_notification("No External Display", "Cannot extend: No external projector or monitor detected.")
         return False
 
     for ext in externals:
         run_hyprctl(["keyword", "monitor", f"{ext},preferred,0x0,1"])
     run_hyprctl(["keyword", "monitor", f"{internal},preferred,auto-right,1"])
 
-    send_notification("Projection Mode: Extend (Left)", f"Desktop extended with {internal} to the right", "video-display")
+    save_state("extend")
+    send_notification("Extend", f"Desktop extended with {internal} to the right")
     return True
 
 
@@ -107,27 +126,30 @@ def set_pc_only(internal: str, externals: list[str]):
         run_hyprctl(["keyword", "monitor", f"{ext},disable"])
     run_hyprctl(["keyword", "monitor", f"{internal},preferred,0x0,1"])
 
-    send_notification("Projection Mode: PC Screen Only", f"Only laptop display ({internal}) is active.", "video-display")
+    save_state("pc")
+    send_notification("PC Screen", f"Only laptop display ({internal}) is active.")
     return True
 
 
 def set_second_screen_only(internal: str, externals: list[str]):
     if not externals:
-        send_notification("No External Display", "Cannot switch: No external projector or monitor detected.", "dialog-warning")
+        send_notification("No External Display", "Cannot switch: No external projector or monitor detected.")
         return False
 
     for ext in externals:
         run_hyprctl(["keyword", "monitor", f"{ext},preferred,0x0,1"])
     run_hyprctl(["keyword", "monitor", f"{internal},disable"])
 
-    send_notification("Projection Mode: Second Screen Only", f"Displaying exclusively on {', '.join(externals)}", "video-display")
+    save_state("second")
+    send_notification("Projector", f"Displaying exclusively on {', '.join(externals)}")
     return True
 
 
 def set_auto_reset(internal: str, externals: list[str]):
     run_hyprctl(["keyword", "monitor", f"{internal},preferred,0x0,1"])
     run_hyprctl(["keyword", "monitor", ",preferred,auto,1"])
-    send_notification("Projection Mode: Auto / Reset", "Monitors reset to default auto-layout.", "video-display")
+    save_state("auto")
+    send_notification("Auto Reset", "Monitors reset to default auto-layout.")
     return True
 
 
@@ -136,10 +158,24 @@ def open_gui():
         if subprocess.run(["which", cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
             subprocess.Popen([cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             return
-    send_notification("Display Settings", "No GUI display manager installed. Run 'pacman -S wdisplays'.", "dialog-warning")
+    send_notification("Display Settings", "No GUI display manager installed. Run 'pacman -S wdisplays'.")
 
 
 def show_menu():
+    # Try calling native Caelestia launcher presentation slider via IPC
+    try:
+        res = subprocess.run(
+            ["caelestia", "shell", "presentation", "toggle"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=2,
+        )
+        if res.returncode == 0:
+            return
+    except Exception:
+        pass
+
+    # Fallback to fuzzel dmenu if quickshell/caelestia IPC is unavailable
     internal, externals = detect_monitors()
     ext_label = ", ".join(externals) if externals else "None detected"
 

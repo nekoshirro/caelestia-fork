@@ -13,6 +13,7 @@ Searcher {
     id: root
 
     property bool fanOpen: false
+    property bool presentationOpen: false
 
     function transformSearch(search: string): string {
         return search.slice(GlobalConfig.launcher.actionPrefix.length);
@@ -29,8 +30,8 @@ Searcher {
             const baseActions = GlobalConfig.launcher.actions.values.filter(a =>
                 a.enabled
                 && (enableDangerous || !a.dangerous)
-                && (!a.name || !a.name.toLowerCase().includes("fan"))
-                && (!a.command || !a.command.some(c => c.toLowerCase().includes("fan")))
+                && (!a.name || (!a.name.toLowerCase().includes("fan") && !a.name.toLowerCase().includes("presentation") && !a.name.toLowerCase().includes("project")))
+                && (!a.command || (!a.command.some(c => c.toLowerCase().includes("fan")) && !a.command.some(c => c.toLowerCase().includes("caelestia-display"))))
             );
             return [
                 ...baseActions,
@@ -39,6 +40,14 @@ Searcher {
                     description: "Thermal & fan mode slider",
                     icon: "mode_fan",
                     command: ["openFan"],
+                    enabled: true,
+                    dangerous: false
+                },
+                {
+                    name: "Presentation",
+                    description: "Display & presentation mode slider",
+                    icon: "present_to_all",
+                    command: ["openPresentation"],
                     enabled: true,
                     dangerous: false
                 }
@@ -64,6 +73,9 @@ Searcher {
             if (command[0] === "openFan") {
                 root.fanOpen = true;
                 list.search.text = `${GlobalConfig.launcher.actionPrefix}fan `;
+            } else if (command[0] === "openPresentation") {
+                root.presentationOpen = true;
+                list.search.text = `${GlobalConfig.launcher.actionPrefix}presentation `;
             } else if (command[0] === "autocomplete" && command.length > 1) {
                 list.search.text = `${GlobalConfig.launcher.actionPrefix}${command[1]} `;
             } else if (command[0] === "setMode" && command.length > 1) {

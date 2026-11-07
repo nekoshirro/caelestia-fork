@@ -6,6 +6,7 @@ import Caelestia.Config
 import qs.components.misc
 import qs.services
 import qs.modules.nexus
+import qs.modules.launcher.services
 
 Scope {
     id: root
@@ -142,6 +143,56 @@ Scope {
         }
 
         target: "nexus"
+    }
+
+    IpcHandler {
+        function open(): void {
+            if (root.hasFullscreen)
+                return;
+            Actions.presentationOpen = true;
+            const screenState = ShellState.forActive();
+            screenState.launcher = true;
+        }
+
+        function toggle(): void {
+            if (root.hasFullscreen)
+                return;
+            const screenState = ShellState.forActive();
+            if (screenState.launcher && Actions.presentationOpen) {
+                screenState.launcher = false;
+                Actions.presentationOpen = false;
+            } else {
+                Actions.presentationOpen = true;
+                screenState.launcher = true;
+            }
+        }
+
+        target: "presentation"
+    }
+
+    IpcHandler {
+        function open(): void {
+            if (root.hasFullscreen)
+                return;
+            Actions.fanOpen = true;
+            const screenState = ShellState.forActive();
+            screenState.launcher = true;
+        }
+
+        function toggle(): void {
+            if (root.hasFullscreen)
+                return;
+            const screenState = ShellState.forActive();
+            if (screenState.launcher && Actions.fanOpen) {
+                screenState.launcher = false;
+                Actions.fanOpen = false;
+            } else {
+                Actions.fanOpen = true;
+                screenState.launcher = true;
+            }
+        }
+
+        target: "fan"
     }
 
     IpcHandler {

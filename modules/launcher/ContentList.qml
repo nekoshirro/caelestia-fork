@@ -22,8 +22,9 @@ Item {
 
     readonly property bool showWallpapers: search.text === `${GlobalConfig.launcher.actionPrefix}wallpaper` || search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}wallpaper `)
     readonly property bool showFan: Actions.fanOpen && (search.text.toLowerCase().includes("fan") || search.text === "")
-    readonly property var currentList: showWallpapers ? wallpaperList.item : showFan ? fanList.item : appList.item // Can be either ListView or PathView, so can't type properly
-    property string animState: showWallpapers ? "wallpapers" : showFan ? "fan" : "apps"
+    readonly property bool showPresentation: Actions.presentationOpen && (search.text.toLowerCase().includes("presentation") || search.text.toLowerCase().includes("project") || search.text === "")
+    readonly property var currentList: showWallpapers ? wallpaperList.item : showFan ? fanList.item : showPresentation ? presentationList.item : appList.item // Can be either ListView or PathView, so can't type properly
+    property string animState: showWallpapers ? "wallpapers" : showFan ? "fan" : showPresentation ? "presentation" : "apps"
 
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
@@ -62,6 +63,15 @@ Item {
                 root.implicitWidth: fanList.item?.implicitWidth ?? 740
                 root.implicitHeight: fanList.item?.implicitHeight ?? 222
                 fanList.active: true
+            }
+        },
+        State {
+            name: "presentation"
+
+            PropertyChanges {
+                root.implicitWidth: presentationList.item?.implicitWidth ?? 740
+                root.implicitHeight: presentationList.item?.implicitHeight ?? 222
+                presentationList.active: true
             }
         }
     ]
@@ -141,6 +151,26 @@ Item {
         }
     }
 
+    Loader {
+        id: presentationList
+
+        asynchronous: false
+        active: false
+
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+
+        sourceComponent: PresentationList {
+            objectName: "launcherPresentationList"
+
+            search: root.search
+            screenState: root.screenState
+            panels: root.panels
+            content: root.content
+        }
+    }
+
     Row {
         id: empty
 
@@ -154,7 +184,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
 
         MaterialIcon {
-            text: root.state === "wallpapers" ? "wallpaper_slideshow" : root.state === "fan" ? "mode_fan" : "manage_search"
+            text: root.state === "wallpapers" ? "wallpaper_slideshow" : root.state === "fan" ? "mode_fan" : root.state === "presentation" ? "present_to_all" : "manage_search"
             color: Colours.palette.m3onSurfaceVariant
             fontStyle: Tokens.font.icon.extraLarge
 
@@ -165,7 +195,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
 
             StyledText {
-                text: root.state === "wallpapers" ? Tr.tr("No wallpapers found") : root.state === "fan" ? Tr.tr("No matching fan profile") : Tr.tr("No results")
+                text: root.state === "wallpapers" ? Tr.tr("No wallpapers found") : root.state === "fan" ? Tr.tr("No matching fan profile") : root.state === "presentation" ? Tr.tr("No matching display mode") : Tr.tr("No results")
                 color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.body.builders.large.weight(Font.Medium).build()
             }
@@ -207,6 +237,9 @@ Item {
             if (!t.startsWith(p) || !t.includes("fan")) {
                 Actions.fanOpen = false;
             }
+            if (!t.startsWith(p) || (!t.includes("presentation") && !t.includes("project"))) {
+                Actions.presentationOpen = false;
+            }
         }
 
         target: root.search
@@ -216,6 +249,7 @@ Item {
         function onLauncherChanged(): void {
             if (!root.screenState.launcher) {
                 Actions.fanOpen = false;
+                Actions.presentationOpen = false;
             }
         }
 
