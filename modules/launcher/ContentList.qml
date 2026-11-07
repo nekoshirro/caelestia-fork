@@ -23,7 +23,7 @@ Item {
     readonly property bool showWallpapers: search.text === `${GlobalConfig.launcher.actionPrefix}wallpaper` || search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}wallpaper `)
     readonly property bool showFan: Actions.fanOpen && (search.text.toLowerCase().includes("fan") || search.text === "")
     readonly property bool showPresentation: Actions.presentationOpen && (search.text.toLowerCase().includes("presentation") || search.text.toLowerCase().includes("project") || search.text === "")
-    readonly property bool showSystemApps: (Actions.systemAppsOpen || search.text.toLowerCase() === `${GlobalConfig.launcher.actionPrefix}systemapps` || search.text.toLowerCase().startsWith(`${GlobalConfig.launcher.actionPrefix}systemapps `)) && search.text.startsWith(GlobalConfig.launcher.actionPrefix)
+    readonly property bool showSystemApps: Actions.systemAppsOpen && search.text.startsWith(GlobalConfig.launcher.actionPrefix) && search.text.toLowerCase().includes("systemapps")
     readonly property var currentList: showWallpapers ? wallpaperList.item : showFan ? fanList.item : showPresentation ? presentationList.item : showSystemApps ? systemAppsList.item : appList.item // Can be either ListView or PathView, so can't type properly
     property string animState: showWallpapers ? "wallpapers" : showFan ? "fan" : showPresentation ? "presentation" : showSystemApps ? "systemapps" : "apps"
 
