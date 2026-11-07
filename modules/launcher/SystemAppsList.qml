@@ -315,7 +315,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "keyboard_return"
                         color: Colours.palette.m3outline
-                        fontStyle: Tokens.font.icon.extraSmall
+                        fontStyle: Tokens.font.icon.small
                     }
 
                     StyledText {
