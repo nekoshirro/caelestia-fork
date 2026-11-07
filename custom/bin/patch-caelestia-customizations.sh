@@ -449,35 +449,31 @@ EOF
 fi
 
 LEGIONAURA_SERVICE="/etc/systemd/system/legionaura.service"
-if [ ! -f "$LEGIONAURA_SERVICE" ]; then
-    cat << "EOF" > "$LEGIONAURA_SERVICE"
+cat << "EOF" > "$LEGIONAURA_SERVICE"
 [Unit]
 Description=Set Lenovo Legion Keyboard RGB Lighting
 After=multi-user.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/legionaura wave rtl --speed 4 --brightness 2
+ExecStart=/usr/bin/legionaura wave ltr --speed 4 --brightness 2
 RemainAfterExit=yes
 
 [Install]
 WantedBy=multi-user.target
 EOF
-    systemctl daemon-reload && systemctl enable legionaura.service 2>/dev/null || true
-fi
+systemctl daemon-reload && systemctl enable legionaura.service 2>/dev/null || true
 
 LEGIONAURA_SLEEP="/usr/lib/systemd/system-sleep/legionaura"
-if [ ! -f "$LEGIONAURA_SLEEP" ]; then
-    cat << "EOF" > "$LEGIONAURA_SLEEP"
+cat << "EOF" > "$LEGIONAURA_SLEEP"
 #!/bin/sh
 case "$1" in
     post)
-        /usr/bin/legionaura wave rtl --speed 4 --brightness 2
+        /usr/bin/legionaura wave ltr --speed 4 --brightness 2
         ;;
 esac
 EOF
-    chmod +x "$LEGIONAURA_SLEEP"
-fi
+chmod +x "$LEGIONAURA_SLEEP"
 
 # 16. Caelestia Fan notification icons & binary
 if [ -n "$REPO_SRC" ]; then
