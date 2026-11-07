@@ -36,7 +36,7 @@ Searcher {
                 ...baseActions,
                 {
                     name: "Fan",
-                    description: "Thermal & fan modes slider (Quiet, Balanced, Performance, Maximum, Dust Clean)",
+                    description: "Thermal & fan mode slider",
                     icon: "mode_fan",
                     command: ["openFan"],
                     enabled: true,
