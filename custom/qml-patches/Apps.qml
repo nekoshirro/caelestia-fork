@@ -22,6 +22,7 @@ Searcher {
         "org.gnome.Loupe",
         "org.gnome.Nautilus",
         "org.rncbc.qtractor",
+        "lsp-plugins",
         "qv4l2",
         "qvidcap",
         "xfce4-about"

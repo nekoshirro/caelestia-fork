@@ -183,6 +183,17 @@ Item {
             keywords: ["sound", "midi", "music", "sequencer"]
         },
         {
+            id: "lsp-plugins",
+            desktopId: "lsp-plugins",
+            name: "LSP Plugins",
+            desc: "Linux Studio Plugins audio suite",
+            badge: "Audio",
+            icon: "tune",
+            terminal: false,
+            cmd: ["lsp-plugins"],
+            keywords: ["audio", "sound", "dsp", "equalizer", "effects", "plugin"]
+        },
+        {
             id: "qv4l2",
             desktopId: "qv4l2",
             name: "V4L2 Test Utility",
