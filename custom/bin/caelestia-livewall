@@ -9,6 +9,7 @@ import os
 import time
 import json
 import random
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -45,18 +46,25 @@ def get_thumbnail(video_path: Path) -> Path:
     if thumb_path.exists() and thumb_path.stat().st_mtime >= video_path.stat().st_mtime:
         return thumb_path
 
-    # Use ffmpegthumbnailer (high performance)
-    cmd = ["ffmpegthumbnailer", "-i", str(video_path), "-o", str(thumb_path), "-s", "1920", "-t", "1"]
-    res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    if res.returncode == 0 and thumb_path.exists():
-        return thumb_path
+    # Use ffmpegthumbnailer (high performance) if available
+    if shutil.which("ffmpegthumbnailer"):
+        try:
+            cmd = ["ffmpegthumbnailer", "-i", str(video_path), "-o", str(thumb_path), "-s", "1920", "-t", "1"]
+            res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if res.returncode == 0 and thumb_path.exists():
+                return thumb_path
+        except Exception:
+            pass
 
     # Fallback to ffmpeg
-    cmd_fallback = [
-        "ffmpeg", "-y", "-ss", "00:00:01", "-i", str(video_path),
-        "-vframes", "1", "-q:v", "2", str(thumb_path)
-    ]
-    subprocess.run(cmd_fallback, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        cmd_fallback = [
+            "ffmpeg", "-y", "-ss", "00:00:01", "-i", str(video_path),
+            "-vframes", "1", "-q:v", "2", str(thumb_path)
+        ]
+        subprocess.run(cmd_fallback, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
     return thumb_path
 
 
