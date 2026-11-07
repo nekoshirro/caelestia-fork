@@ -1,0 +1,18 @@
+[Desktop Entry]
+Version=1.0
+Name=Google Sheets
+GenericName=Spreadsheet
+Comment=Create and edit online spreadsheets with Google Sheets
+Exec=google-chrome-stable --app=https://docs.google.com/spreadsheets/u/0/
+Icon=google-sheets
+Terminal=false
+Type=Application
+StartupNotify=true
+StartupWMClass=chrome-docs.google.com__spreadsheets_u_0_-Default
+Categories=Office;Spreadsheet;
+MimeType=application/vnd.google-apps.spreadsheet;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;
+Actions=NewSheet;
+
+[Desktop Action NewSheet]
+Name=New Spreadsheet
+Exec=google-chrome-stable --app=https://sheets.new

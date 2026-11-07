@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=mpv Media Player
+NoDisplay=true
+Hidden=true
+Exec=mpv --player-operation-mode=pseudo-gui -- %U

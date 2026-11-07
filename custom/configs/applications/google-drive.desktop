@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Google Drive
+GenericName=Cloud Storage
+Comment=Access your cloud files and documents in Google Drive
+Exec=google-chrome-stable --app=https://drive.google.com/drive/u/0/my-drive
+Icon=google-drive
+Terminal=false
+Type=Application
+StartupNotify=true
+StartupWMClass=chrome-drive.google.com__drive_u_0_my-drive-Default
+Categories=Office;Utility;

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Live Wallpaper Selector
+GenericName=Animated Wallpaper Selector
+Comment=Select and play lightweight 4K animated wallpapers with mpvpaper
+Exec=caelestia-livewall menu
+Icon=video-x-generic
+Terminal=false
+Type=Application
+Categories=Utility;Settings;
+Keywords=wallpaper;live;animated;video;

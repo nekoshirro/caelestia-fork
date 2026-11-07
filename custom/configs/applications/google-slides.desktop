@@ -1,0 +1,18 @@
+[Desktop Entry]
+Version=1.0
+Name=Google Slides
+GenericName=Presentation
+Comment=Create and edit online presentations with Google Slides
+Exec=google-chrome-stable --app=https://docs.google.com/presentation/u/0/
+Icon=google-slides
+Terminal=false
+Type=Application
+StartupNotify=true
+StartupWMClass=chrome-docs.google.com__presentation_u_0_-Default
+Categories=Office;Presentation;
+MimeType=application/vnd.google-apps.presentation;application/vnd.openxmlformats-officedocument.presentationml.presentation;
+Actions=NewSlide;
+
+[Desktop Action NewSlide]
+Name=New Presentation
+Exec=google-chrome-stable --app=https://slides.new

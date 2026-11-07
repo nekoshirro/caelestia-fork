@@ -498,6 +498,14 @@ if [ -d "$SCRIPT_DIR/custom/configs/easyeffects" ]; then
     ok "EasyEffects presets and Loudness+Autogain profile deployed."
 fi
 
+# Custom desktop entries, renamed applications, and hidden system tools
+if [ -d "$SCRIPT_DIR/custom/configs/applications" ]; then
+    mkdir -p "$HOME/.local/share/applications"
+    cp -f "$SCRIPT_DIR/custom/configs/applications/"*.desktop "$HOME/.local/share/applications/"
+    update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
+    ok "Custom desktop entries and menu overrides deployed."
+fi
+
 # User systemd units
 if [ -f "$SCRIPT_DIR/custom/configs/systemd/filee.service" ]; then
     cp -f "$SCRIPT_DIR/custom/configs/systemd/filee.service" "$HOME/.config/systemd/user/"

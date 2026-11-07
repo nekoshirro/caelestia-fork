@@ -1,0 +1,18 @@
+[Desktop Entry]
+Version=1.0
+Name=Google Docs
+GenericName=Word Processor
+Comment=Create and edit online documents with Google Docs
+Exec=google-chrome-stable --app=https://docs.google.com/document/u/0/
+Icon=google-docs
+Terminal=false
+Type=Application
+StartupNotify=true
+StartupWMClass=chrome-docs.google.com__document_u_0_-Default
+Categories=Office;WordProcessor;
+MimeType=application/vnd.google-apps.document;application/vnd.openxmlformats-officedocument.wordprocessingml.document;
+Actions=NewDoc;
+
+[Desktop Action NewDoc]
+Name=New Document
+Exec=google-chrome-stable --app=https://docs.new
