@@ -629,5 +629,5 @@ echo -e " • ${BOLD}Third-Party Apps${RESET}: Antigravity, ZapFast, Brave, Chro
 echo -e " • ${BOLD}Performance & Anti-OOM${RESET}: Swappiness 100, power-profiles-daemon, full CPU thread build flags"
 echo -e " • ${BOLD}Fonts${RESET}: Google Sans Flex, MS Fonts, JetBrains Mono, Cascadia Code Nerd"
 echo -e " • ${BOLD}Filee${RESET}: Background converter service & radial menu shortcut ready"
-echo -e " • ${BOLD}Wallpapers${RESET}: 10 animated video wallpapers + 4K Static wallpaper (rezen.png) deployed\n"
+echo -e " • ${BOLD}Wallpapers${RESET}: 11 animated video wallpapers + 4K Static wallpaper (rezen.png) deployed\n"
 echo -e "Tip: You can change live wallpapers anytime with ${CYAN}SUPER + SHIFT + W${RESET} or via Caelestia launcher!\n"
