@@ -523,6 +523,16 @@ if [ -d "$SCRIPT_DIR/custom/configs/applications" ]; then
     ok "Custom desktop entries and menu overrides deployed."
 fi
 
+# Application icons
+if [ -d "$SCRIPT_DIR/custom/icons/hicolor" ]; then
+    mkdir -p "$HOME/.local/share/icons/hicolor"
+    cp -rf "$SCRIPT_DIR/custom/icons/hicolor/"* "$HOME/.local/share/icons/hicolor/"
+    sudo mkdir -p /usr/share/icons/hicolor/256x256/apps
+    sudo cp -rf "$SCRIPT_DIR/custom/icons/hicolor/"* /usr/share/icons/hicolor/ 2>/dev/null || true
+    gtk-update-icon-cache -f "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
+    ok "Application icons deployed."
+fi
+
 # User systemd units
 if [ -f "$SCRIPT_DIR/custom/configs/systemd/filee.service" ]; then
     cp -f "$SCRIPT_DIR/custom/configs/systemd/filee.service" "$HOME/.config/systemd/user/"

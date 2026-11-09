@@ -15,7 +15,7 @@ brave-bin
 google-chrome
 telegram-desktop-bin
 filee-bin
-genoffice-bin
+misterdownloadmanager-bin
 artcraft-launcher-bin
 cloudflare-warp-bin
 payload-dumper-go-bin
