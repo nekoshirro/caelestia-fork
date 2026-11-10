@@ -523,6 +523,13 @@ if [ -d "$SCRIPT_DIR/custom/configs/applications" ]; then
     ok "Custom desktop entries and menu overrides deployed."
 fi
 
+# Autostart applications
+if [ -d "$SCRIPT_DIR/custom/configs/autostart" ]; then
+    mkdir -p "$HOME/.config/autostart"
+    cp -f "$SCRIPT_DIR/custom/configs/autostart/"*.desktop "$HOME/.config/autostart/"
+    ok "Autostart applications configured."
+fi
+
 # Application icons
 if [ -d "$SCRIPT_DIR/custom/icons/hicolor" ]; then
     mkdir -p "$HOME/.local/share/icons/hicolor"
