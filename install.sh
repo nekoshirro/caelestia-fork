@@ -275,6 +275,23 @@ fi
 sudo systemctl enable gdm.service power-profiles-daemon NetworkManager bluetooth 2>/dev/null || true
 ok "Core system daemons enabled (gdm, power-profiles-daemon, NetworkManager, bluetooth)."
 
+# Ensure VPN & proxy daemons do not autostart on boot
+sudo systemctl disable warp-svc.service 2>/dev/null || true
+sudo systemctl disable proton.VPN.service 2>/dev/null || true
+
+# Network & DNS Optimization (Upstream Cloudflare/Google DNS fallback to prevent dead ISP IPv6 DNS timeouts)
+log "Configuring network optimizations & upstream DNS fallback..."
+sudo mkdir -p /etc/systemd/resolved.conf.d
+cat <<'EOF' | sudo tee /etc/systemd/resolved.conf.d/dns_servers.conf >/dev/null
+[Resolve]
+DNS=1.1.1.1#cloudflare-dns.com 8.8.8.8#dns.google 2606:4700:4700::1111#cloudflare-dns.com 2001:4860:4860::8888#dns.google
+FallbackDNS=1.0.0.1 8.8.4.4
+DNSOverTLS=opportunistic
+EOF
+sudo systemctl daemon-reload 2>/dev/null || true
+sudo systemctl reload systemd-resolved 2>/dev/null || true
+ok "Configured upstream DNS fallback in systemd-resolved."
+
 # Sudo NOPASSWD configuration
 TARGET_USER="${SUDO_USER:-$USER}"
 log "Configuring passwordless sudo (NOPASSWD) for $TARGET_USER..."
@@ -528,6 +545,43 @@ if [ -d "$SCRIPT_DIR/custom/configs/autostart" ]; then
     mkdir -p "$HOME/.config/autostart"
     cp -f "$SCRIPT_DIR/custom/configs/autostart/"*.desktop "$HOME/.config/autostart/"
     ok "Autostart applications configured."
+fi
+
+# Ensure ProtonVPN and WARP do not autostart or auto-connect
+rm -f "$HOME/.config/autostart/protonvpn-app.desktop" 2>/dev/null || true
+if [ -f "$HOME/.config/Proton/VPN/app-config.json" ]; then
+    python3 -c "
+import json
+p = '$HOME/.config/Proton/VPN/app-config.json'
+try:
+    with open(p, 'r') as f:
+        d = json.load(f)
+    d['connect_at_app_startup'] = None
+    with open(p, 'w') as f:
+        json.dump(d, f, indent=4)
+except Exception:
+    pass
+" 2>/dev/null || true
+fi
+if [ -f "$HOME/.config/Proton/VPN/settings.json" ]; then
+    python3 -c "
+import json
+p = '$HOME/.config/Proton/VPN/settings.json'
+try:
+    with open(p, 'r') as f:
+        d = json.load(f)
+    d['protocol'] = 'protun-smart'
+    with open(p, 'w') as f:
+        json.dump(d, f, indent=4)
+except Exception:
+    pass
+" 2>/dev/null || true
+fi
+
+# Set WARP default protocol to WireGuard (avoiding MASQUE/QUIC ISP drops)
+if command -v warp-cli >/dev/null 2>&1; then
+    warp-cli tunnel protocol set WireGuard 2>/dev/null || true
+    warp-cli disconnect 2>/dev/null || true
 fi
 
 # Application icons

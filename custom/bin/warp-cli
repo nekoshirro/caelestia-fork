@@ -1,5 +1,15 @@
 #!/bin/bash
-# Wrapper to launch warp-taskbar only upon warp-cli connect
+# Auto-start daemon on-demand upon connect
+if [ "$1" = "connect" ] && ! systemctl is-active --quiet warp-svc; then
+    sudo systemctl start warp-svc
+    for i in {1..20}; do
+        if [ -S /run/cloudflare-warp/warp_service ]; then
+            break
+        fi
+        sleep 0.1
+    done
+fi
+
 /usr/bin/warp-cli "$@"
 exit_code=$?
 
@@ -9,6 +19,7 @@ if [ $exit_code -eq 0 ] && [ "$1" = "connect" ]; then
     fi
 elif [ "$1" = "disconnect" ]; then
     pkill -x warp-taskbar >/dev/null 2>&1 || true
+    sudo systemctl stop warp-svc 2>/dev/null || true
 fi
 
 exit $exit_code
