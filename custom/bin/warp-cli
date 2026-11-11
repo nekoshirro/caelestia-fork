@@ -8,6 +8,10 @@ if [ "$1" = "connect" ] && ! systemctl is-active --quiet warp-svc; then
         fi
         sleep 0.1
     done
+    # Guarantee split tunneling exclusions for critical Google and IDE endpoints
+    for host in daily-cloudcode-pa.googleapis.com jetski-webchannel.googleapis.com generativelanguage.googleapis.com oauth2.googleapis.com content-flashstation-pa.googleapis.com www.googleapis.com googleapis.com; do
+        /usr/bin/warp-cli tunnel host add "$host" >/dev/null 2>&1 || true
+    done
 fi
 
 /usr/bin/warp-cli "$@"

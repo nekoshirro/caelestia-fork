@@ -207,11 +207,11 @@ fi
 # ------------------------------------------------------------------------------
 log "Deploying system-level configuration files..."
 
-# Sysctl Swap Tuning
-if [ -f "$SCRIPT_DIR/custom/configs/sysctl.d/99-swap-tuning.conf" ]; then
-    sudo cp -f "$SCRIPT_DIR/custom/configs/sysctl.d/99-swap-tuning.conf" /etc/sysctl.d/
+# Sysctl Configurations (Swap Tuning, Network MTU Probing)
+if [ -d "$SCRIPT_DIR/custom/configs/sysctl.d" ]; then
+    sudo cp -f "$SCRIPT_DIR/custom/configs/sysctl.d/"*.conf /etc/sysctl.d/
     sudo sysctl --system >/dev/null 2>&1 || true
-    ok "Deployed /etc/sysctl.d/99-swap-tuning.conf."
+    ok "Deployed /etc/sysctl.d/*.conf."
 fi
 
 # Environment Variables (VA-API Radeon, Firefox Sandbox, Filee Gestures)
@@ -279,7 +279,7 @@ ok "Core system daemons enabled (gdm, power-profiles-daemon, NetworkManager, blu
 sudo systemctl disable warp-svc.service 2>/dev/null || true
 sudo systemctl disable proton.VPN.service 2>/dev/null || true
 
-# Network & DNS Optimization (Upstream Cloudflare/Google DNS fallback to prevent dead ISP IPv6 DNS timeouts)
+# Network & DNS Optimization (Upstream Cloudflare/Google DNS fallback & IPv4 Precedence)
 log "Configuring network optimizations & upstream DNS fallback..."
 sudo mkdir -p /etc/systemd/resolved.conf.d
 cat <<'EOF' | sudo tee /etc/systemd/resolved.conf.d/dns_servers.conf >/dev/null
@@ -291,6 +291,15 @@ EOF
 sudo systemctl daemon-reload 2>/dev/null || true
 sudo systemctl reload systemd-resolved 2>/dev/null || true
 ok "Configured upstream DNS fallback in systemd-resolved."
+
+# Prefer IPv4 over IPv6 in glibc resolver (prevents native apps/CLI from hanging on unrouted or dropped IPv6 under VPN)
+if [ -f /etc/gai.conf ]; then
+    sudo sed -i 's/^#precedence ::ffff:0:0\/96  100/precedence ::ffff:0:0\/96  100/' /etc/gai.conf
+elif [ -f /usr/share/doc/glibc/gai.conf ]; then
+    sudo cp /usr/share/doc/glibc/gai.conf /etc/gai.conf
+    sudo sed -i 's/^#precedence ::ffff:0:0\/96  100/precedence ::ffff:0:0\/96  100/' /etc/gai.conf
+fi
+ok "Configured IPv4 precedence in /etc/gai.conf."
 
 # Sudo NOPASSWD configuration
 TARGET_USER="${SUDO_USER:-$USER}"
@@ -572,6 +581,17 @@ try:
     with open(p, 'r') as f:
         d = json.load(f)
     d['protocol'] = 'protun-smart'
+    d['ipv6'] = False
+    if 'features' in d and 'split_tunneling' in d['features']:
+        st = d['features']['split_tunneling']
+        st['enabled'] = True
+        st['mode'] = 'exclude'
+        if 'config_by_mode' in st and 'exclude' in st['config_by_mode']:
+            st['config_by_mode']['exclude']['mode'] = 'exclude'
+            st['config_by_mode']['exclude']['app_paths'] = [
+                '/opt/Antigravity/antigravity',
+                '/opt/Antigravity/resources/bin/language_server'
+            ]
     with open(p, 'w') as f:
         json.dump(d, f, indent=4)
 except Exception:
@@ -579,9 +599,12 @@ except Exception:
 " 2>/dev/null || true
 fi
 
-# Set WARP default protocol to WireGuard (avoiding MASQUE/QUIC ISP drops)
+# Set WARP default protocol to WireGuard and configure split tunneling exclusions
 if command -v warp-cli >/dev/null 2>&1; then
     warp-cli tunnel protocol set WireGuard 2>/dev/null || true
+    for host in daily-cloudcode-pa.googleapis.com jetski-webchannel.googleapis.com generativelanguage.googleapis.com oauth2.googleapis.com content-flashstation-pa.googleapis.com www.googleapis.com googleapis.com; do
+        warp-cli tunnel host add "$host" 2>/dev/null || true
+    done
     warp-cli disconnect 2>/dev/null || true
 fi
 
