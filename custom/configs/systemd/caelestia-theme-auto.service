@@ -1,0 +1,9 @@
+[Unit]
+Description=Caelestia Auto Dark/Light Theme Switcher
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/caelestia-theme-auto
+StandardOutput=journal
+StandardError=journal

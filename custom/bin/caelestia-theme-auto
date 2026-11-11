@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""
+Caelestia Automatic Dark / Light Mode Switcher
+Schedules:
+  - 05:00 - 16:59:59 -> Light Mode
+  - 17:00 - 04:59:59 -> Dark Mode
+"""
+
+import sys
+import os
+import json
+import subprocess
+from datetime import datetime
+from pathlib import Path
+
+STATE_DIR = Path.home() / ".local/state/caelestia"
+LAST_STATE_FILE = STATE_DIR / "theme_auto_last.json"
+SCHEME_FILE = STATE_DIR / "scheme.json"
+
+LIGHT_START_HOUR = 5   # 05:00
+DARK_START_HOUR = 17   # 17:00
+
+
+def get_current_window() -> str:
+    """Returns 'light' if current time is between 05:00 and 16:59, else 'dark'."""
+    now = datetime.now()
+    hour = now.hour
+    if LIGHT_START_HOUR <= hour < DARK_START_HOUR:
+        return "light"
+    return "dark"
+
+
+def get_active_mode() -> str | None:
+    """Reads current mode from scheme.json or caelestia scheme get."""
+    if SCHEME_FILE.exists():
+        try:
+            with open(SCHEME_FILE, "r") as f:
+                data = json.load(f)
+                return data.get("mode")
+        except Exception:
+            pass
+
+    try:
+        res = subprocess.run(["caelestia", "scheme", "get"], capture_output=True, text=True, timeout=3)
+        for line in res.stdout.splitlines():
+            if "Mode:" in line:
+                return line.split(":", 1)[1].strip()
+    except Exception:
+        pass
+    return None
+
+
+def get_last_state() -> dict:
+    if LAST_STATE_FILE.exists():
+        try:
+            with open(LAST_STATE_FILE, "r") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {}
+
+
+def save_last_state(window: str, mode: str) -> None:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        with open(LAST_STATE_FILE, "w") as f:
+            json.dump({
+                "last_window": window,
+                "last_mode": mode,
+                "updated_at": datetime.now().isoformat()
+            }, f, indent=2)
+    except Exception as e:
+        sys.stderr.write(f"Failed to save state: {e}\n")
+
+
+def notify_switch(mode: str) -> None:
+    if mode == "dark":
+        title = "Dark Mode Enabled"
+        desc = "Auto switch due to evening schedule (17:00 – 05:00)"
+        icon = "weather-clear-night-symbolic"
+    else:
+        title = "Light Mode Enabled"
+        desc = "Auto switch due to morning schedule (05:00 – 17:00)"
+        icon = "weather-clear-symbolic"
+
+    subprocess.run([
+        "notify-send",
+        "-a", "Caelestia Theme",
+        "-i", icon,
+        title,
+        desc
+    ], check=False)
+
+
+def set_theme_mode(target_mode: str, notify: bool = True) -> bool:
+    print(f"Switching theme to {target_mode} mode...")
+    try:
+        subprocess.run(["caelestia", "scheme", "set", "-m", target_mode], check=True, timeout=10)
+        if notify:
+            notify_switch(target_mode)
+        return True
+    except Exception as e:
+        sys.stderr.write(f"Error executing caelestia scheme set: {e}\n")
+        return False
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    is_startup = "--startup" in args
+    is_force = "--force" in args
+    is_status = "--status" in args
+    is_toggle = "--toggle" in args
+
+    current_window = get_current_window()
+    active_mode = get_active_mode()
+    last_state = get_last_state()
+    last_window = last_state.get("last_window")
+
+    if is_status:
+        window_range = "05:00 - 17:00" if current_window == "light" else "17:00 - 05:00"
+        print(f"Current Time:    {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        print(f"Target Window:   {current_window} mode ({window_range})")
+        print(f"Active Mode:     {active_mode}")
+        print(f"Last Logged Win: {last_window}")
+        return
+
+    if is_toggle:
+        new_mode = "light" if active_mode == "dark" else "dark"
+        success = set_theme_mode(new_mode, notify=True)
+        if success:
+            save_last_state(current_window, new_mode)
+        return
+
+    should_switch = False
+
+    if is_force:
+        should_switch = True
+    elif is_startup:
+        # On boot/startup: check if current mode matches what BIOS/system time requires
+        if active_mode != current_window:
+            should_switch = True
+        else:
+            save_last_state(current_window, active_mode)
+            print(f"Startup check: already in {active_mode} mode matching {current_window} window.")
+            return
+    else:
+        # Scheduled / periodic check:
+        # Trigger when the window has transitioned (e.g. night -> day or day -> night)
+        # OR if never previously recorded
+        if last_window != current_window:
+            should_switch = True
+        elif active_mode != current_window and not last_window:
+            should_switch = True
+
+    if should_switch:
+        success = set_theme_mode(current_window, notify=True)
+        if success:
+            save_last_state(current_window, current_window)
+    else:
+        print(f"No transition needed: current_window={current_window}, last_window={last_window}, active_mode={active_mode}")
+
+
+if __name__ == "__main__":
+    main()

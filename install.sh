@@ -362,7 +362,7 @@ log "Deploying system scripts and pacman maintenance hooks..."
 sudo mkdir -p /usr/local/bin /usr/local/share/caelestia-livewall/qml-patches /usr/local/share/caelestia-fan/icons /etc/pacman.d/hooks
 
 # Scripts to /usr/local/bin
-for bin in caelestia-livewall caelestia-livewall-optimizer caelestia-hotspot caelestia-display caelestia-fan gnome-control-center patch-caelestia-customizations.sh sanitize-gnome-keyring configure-browser-defaults.py zapfast warp-cli; do
+for bin in caelestia-livewall caelestia-livewall-optimizer caelestia-hotspot caelestia-display caelestia-fan caelestia-theme-auto gnome-control-center patch-caelestia-customizations.sh sanitize-gnome-keyring configure-browser-defaults.py zapfast warp-cli; do
     if [ -f "$SCRIPT_DIR/custom/bin/$bin" ]; then
         sudo cp -f "$SCRIPT_DIR/custom/bin/$bin" "/usr/local/bin/$bin"
         sudo chmod 755 "/usr/local/bin/$bin"
@@ -380,6 +380,7 @@ sudo ln -sf /usr/local/bin/caelestia-hotspot /usr/local/bin/hotspot
 sudo ln -sf /usr/local/bin/caelestia-display /usr/local/bin/display
 sudo ln -sf /usr/local/bin/caelestia-display /usr/local/bin/projector
 sudo ln -sf /usr/local/bin/caelestia-fan /usr/local/bin/fan
+sudo ln -sf /usr/local/bin/caelestia-theme-auto /usr/local/bin/theme-auto
 
 # Wi-Fi Hotspot setup and sudoers permissions
 if [ -f "/etc/conf.d/wireless-regdom" ]; then
@@ -601,6 +602,12 @@ fi
 if [ -f "$SCRIPT_DIR/custom/configs/systemd/wipe-clipboard.service" ]; then
     cp -f "$SCRIPT_DIR/custom/configs/systemd/wipe-clipboard.service" "$HOME/.config/systemd/user/"
 fi
+if [ -f "$SCRIPT_DIR/custom/configs/systemd/caelestia-theme-auto.service" ]; then
+    cp -f "$SCRIPT_DIR/custom/configs/systemd/caelestia-theme-auto.service" "$HOME/.config/systemd/user/"
+fi
+if [ -f "$SCRIPT_DIR/custom/configs/systemd/caelestia-theme-auto.timer" ]; then
+    cp -f "$SCRIPT_DIR/custom/configs/systemd/caelestia-theme-auto.timer" "$HOME/.config/systemd/user/"
+fi
 if [ -f "$SCRIPT_DIR/custom/configs/systemd/gnome-keyring-daemon.service.d/override.conf" ]; then
     cp -f "$SCRIPT_DIR/custom/configs/systemd/gnome-keyring-daemon.service.d/override.conf" \
           "$HOME/.config/systemd/user/gnome-keyring-daemon.service.d/"
@@ -677,6 +684,7 @@ log "Enabling user systemd services..."
 systemctl --user daemon-reload || true
 systemctl --user enable filee.service || true
 systemctl --user enable wipe-clipboard.service || true
+systemctl --user enable --now caelestia-theme-auto.timer || true
 ok "User services enabled."
 
 # ------------------------------------------------------------------------------
@@ -689,6 +697,7 @@ echo "====================================================================="
 echo -e "${RESET}"
 echo -e "Summary of configured features:"
 echo -e " • ${BOLD}Boot & Login${RESET}: GDM autologin to Hyprland, passwordless GNOME Keyring unlock, & NumLock on boot"
+echo -e " • ${BOLD}Auto Theme Switcher${RESET}: Dark mode at 17:00, Light mode at 05:00 with desktop notification"
 echo -e " • ${BOLD}Secure Boot${RESET}: sbctl key manager & automatic pacman kernel signing hook configured"
 echo -e " • ${BOLD}Caelestia Shell${RESET}: Custom build with live video wallpaper support & quick toggles"
 echo -e " • ${BOLD}Display & Projector${RESET}: Win+P / Fn+Display presentation switcher (Mirror, Extend, PC/Second only) & wdisplays"

@@ -35,6 +35,9 @@ hl.on("hyprland.start", function()
     -- Start shell
     hl.exec_cmd("caelestia shell -d")
     hl.exec_cmd("sleep 2 && caelestia shell idleInhibitor enable")
+
+    -- Automatic Dark/Light mode switcher based on BIOS/system clock
+    hl.exec_cmd("sleep 3 && caelestia-theme-auto --startup")
 end)
 
 -- Resizer listeners
