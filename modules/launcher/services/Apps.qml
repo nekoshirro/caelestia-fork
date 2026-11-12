@@ -25,12 +25,20 @@ Searcher {
         "lsp-plugins",
         "qv4l2",
         "qvidcap",
-        "xfce4-about"
+        "xfce4-about",
+        "java-java11-openjdk",
+        "java-java17-openjdk",
+        "jconsole-java11-openjdk",
+        "jconsole-java17-openjdk",
+        "jshell-java11-openjdk",
+        "jshell-java17-openjdk"
     ]
 
     function isSystemApp(id: string): bool {
         if (!id) return false;
         const clean = id.replace(/\.desktop$/, "");
+        if (clean.includes("openjdk") || clean.startsWith("jconsole") || clean.startsWith("jshell") || clean.startsWith("java-"))
+            return true;
         return root.systemAppIds.includes(clean);
     }
 

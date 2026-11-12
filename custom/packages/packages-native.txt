@@ -95,6 +95,8 @@ nano
 nodejs
 npm
 python-pip
+jdk11-openjdk
+jdk17-openjdk
 lazygit
 cmake
 ninja

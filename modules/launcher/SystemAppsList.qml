@@ -225,6 +225,50 @@ Item {
             terminal: false,
             cmd: ["xfce4-about"],
             keywords: ["xfce", "about", "version"]
+        },
+        {
+            id: "jconsole-java11-openjdk",
+            desktopId: "jconsole-java11-openjdk",
+            name: "OpenJDK 11 Console",
+            desc: "Java 11 monitoring & management console",
+            badge: "Java 11",
+            icon: "coffee",
+            terminal: false,
+            cmd: ["/usr/lib/jvm/java-11-openjdk/bin/jconsole"],
+            keywords: ["java", "openjdk", "console", "jvm", "monitoring", "jconsole", "11"]
+        },
+        {
+            id: "jshell-java11-openjdk",
+            desktopId: "jshell-java11-openjdk",
+            name: "OpenJDK 11 Shell",
+            desc: "Java 11 interactive REPL shell",
+            badge: "Java 11",
+            icon: "coffee",
+            terminal: true,
+            cmd: ["/usr/lib/jvm/java-11-openjdk/bin/jshell"],
+            keywords: ["java", "openjdk", "shell", "repl", "jshell", "terminal", "11"]
+        },
+        {
+            id: "jconsole-java17-openjdk",
+            desktopId: "jconsole-java17-openjdk",
+            name: "OpenJDK 17 Console",
+            desc: "Java 17 monitoring & management console",
+            badge: "Java 17",
+            icon: "coffee",
+            terminal: false,
+            cmd: ["/usr/lib/jvm/java-17-openjdk/bin/jconsole"],
+            keywords: ["java", "openjdk", "console", "jvm", "monitoring", "jconsole", "17"]
+        },
+        {
+            id: "jshell-java17-openjdk",
+            desktopId: "jshell-java17-openjdk",
+            name: "OpenJDK 17 Shell",
+            desc: "Java 17 interactive REPL shell",
+            badge: "Java 17",
+            icon: "coffee",
+            terminal: true,
+            cmd: ["/usr/lib/jvm/java-17-openjdk/bin/jshell"],
+            keywords: ["java", "openjdk", "shell", "repl", "jshell", "terminal", "17"]
         }
     ]
 
