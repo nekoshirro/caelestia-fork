@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 
-import "items"
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -10,6 +9,7 @@ import Caelestia.Services
 import qs.components
 import qs.components.controls
 import qs.services
+import qs.modules.launcher.items
 import qs.utils
 
 Item {
