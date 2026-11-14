@@ -1,0 +1,6 @@
+#!/bin/sh
+# Force native Wayland rendering on Wayland sessions to eliminate XWayland GLX stalls & watchdog freezes
+if [ -n "$WAYLAND_DISPLAY" ]; then
+    export MDM_WAYLAND=1
+fi
+exec /usr/bin/misterdownloadmanager "$@"

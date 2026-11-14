@@ -1,7 +1,6 @@
 hl.on("hyprland.start", function()
     hl.exec_cmd("caelestia shell idleInhibitor enable")
-    hl.exec_cmd("sleep 2 && protonvpn-app --start-minimized")
-    hl.exec_cmd("sleep 2 && misterdownloadmanager /startup")
+    hl.exec_cmd("sleep 2 && env MDM_WAYLAND=1 misterdownloadmanager /startup")
     hl.exec_cmd("caelestia-livewall restore")
     hl.exec_cmd("systemctl --user start filee.service")
 end)
