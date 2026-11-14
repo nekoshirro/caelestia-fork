@@ -2,7 +2,7 @@
 Type=Application
 Name=Mister Download Manager
 Comment=Download manager
-Exec=env MDM_WAYLAND=1 misterdownloadmanager %U
+Exec=misterdownloadmanager %U
 Icon=misterdownloadmanager
 Terminal=false
 Categories=Network;FileTransfer;
