@@ -559,6 +559,21 @@ fi
 
 # Ensure ProtonVPN and WARP do not autostart or auto-connect
 rm -f "$HOME/.config/autostart/protonvpn-app.desktop" 2>/dev/null || true
+if [ -f "$HOME/.local/share/misterdownloadmanager/downloads.json" ]; then
+    python3 -c "
+import json
+p = '$HOME/.local/share/misterdownloadmanager/downloads.json'
+try:
+    with open(p, 'r') as f:
+        d = json.load(f)
+    if 'settings' in d:
+        d['settings']['close_to_tray'] = False
+    with open(p, 'w') as f:
+        json.dump(d, f, indent=2)
+except Exception:
+    pass
+" 2>/dev/null || true
+fi
 if [ -f "$HOME/.config/Proton/VPN/app-config.json" ]; then
     python3 -c "
 import json
