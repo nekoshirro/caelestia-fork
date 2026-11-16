@@ -29,8 +29,8 @@ hl.on("hyprland.start", function()
     -- Keyboard RGB lighting (Lenovo Legion)
     hl.exec_cmd("legionaura wave ltr --speed 4 --brightness 2")
 
-    -- Audio DSP effects service (EasyEffects)
-    hl.exec_cmd("sleep 2 && easyeffects --service-mode --hide-window -l Loudness+Autogain")
+    -- Audio DSP effects service (EasyEffects - background/tray only, inactive until manually enabled)
+    hl.exec_cmd('kwriteconfig6 --file "$HOME/.config/easyeffects/db/easyeffectsrc" --group EffectsPipelines --key bypass --type bool true && sleep 2 && easyeffects --service-mode --hide-window')
 
     -- Start shell
     hl.exec_cmd("caelestia shell -d")

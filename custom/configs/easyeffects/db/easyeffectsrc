@@ -1,3 +1,7 @@
+[EffectsPipelines]
+bypass=true
+resetBypassOnDeviceChange=false
+
 [Presets]
 lastLoadedOutputPreset=Loudness+Autogain
 
@@ -12,6 +16,10 @@ plugins=equalizer#0,bass_enhancer#0,loudness#0,autogain#0,compressor#0,crossfeed
 usedPresets=Dolby Atmos:7,Dolby Atmos - Dynamic:6,Dolby Atmos - Movie:4,Dolby-Movie-Warm:2,Dolby-Dynamic-Balanced:3,Dolby-Dynamic-Detailed:3,Advanced Auto Gain:4,Bass Boosted:3,Bass Enhancing + Perfect EQ:4,Dolby-Movie-Balanced:2,Dolby-Movie-Detailed:3,Boosted:6,Perfect EQ:4,Speaker Sync:1,Loudness+Autogain:7
 
 [Window]
+enableServiceMode=true
 height=1038
-outputAutoloadingFallbackPreset=Loudness+Autogain
+inputAutoloadingUsesFallback=false
+noWindowAfterStarting=true
+outputAutoloadingUsesFallback=false
+showTrayIcon=true
 width=908

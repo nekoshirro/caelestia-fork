@@ -525,7 +525,7 @@ if [ -f "$SCRIPT_DIR/custom/configs/mimeapps.list" ]; then
     cp -f "$SCRIPT_DIR/custom/configs/mimeapps.list" "$HOME/.config/mimeapps.list"
 fi
 
-# EasyEffects DSP audio presets & configuration (Loudness+Autogain, Dolby Atmos, IRS)
+# EasyEffects DSP audio presets & configuration (tray/background mode, bypassed by default)
 if [ -d "$SCRIPT_DIR/custom/configs/easyeffects" ]; then
     mkdir -p "$HOME/.config/easyeffects/db" \
              "$HOME/.local/share/easyeffects/output" \
@@ -539,7 +539,9 @@ if [ -d "$SCRIPT_DIR/custom/configs/easyeffects" ]; then
     if [ -f "$SCRIPT_DIR/custom/configs/easyeffects/db/easyeffectsrc" ]; then
         cp -f "$SCRIPT_DIR/custom/configs/easyeffects/db/easyeffectsrc" "$HOME/.config/easyeffects/db/easyeffectsrc"
     fi
-    ok "EasyEffects presets and Loudness+Autogain profile deployed."
+    rm -f "$HOME/.local/share/easyeffects/autoload/input/"*.json \
+          "$HOME/.local/share/easyeffects/autoload/output/"*.json 2>/dev/null || true
+    ok "EasyEffects presets deployed (tray/background mode, bypassed by default)."
 fi
 
 # Custom desktop entries, renamed applications, and hidden system tools
