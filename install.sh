@@ -525,6 +525,13 @@ if [ -f "$SCRIPT_DIR/custom/configs/mimeapps.list" ]; then
     cp -f "$SCRIPT_DIR/custom/configs/mimeapps.list" "$HOME/.config/mimeapps.list"
 fi
 
+# Haruna shortcuts configuration (align PgUp/PgDown chapter navigation with IdeaPad |<< / >>| keycaps)
+if [ -d "$SCRIPT_DIR/custom/configs/haruna" ]; then
+    mkdir -p "$HOME/.config/haruna"
+    cp -rf "$SCRIPT_DIR/custom/configs/haruna/"* "$HOME/.config/haruna/"
+    ok "Haruna chapter/navigation shortcuts deployed."
+fi
+
 # EasyEffects DSP audio presets & configuration (tray/background mode, bypassed by default)
 if [ -d "$SCRIPT_DIR/custom/configs/easyeffects" ]; then
     mkdir -p "$HOME/.config/easyeffects/db" \
