@@ -7,7 +7,7 @@ Before=shutdown.target reboot.target halt.target exit.target
 Type=oneshot
 RemainAfterExit=true
 ExecStart=/bin/true
-ExecStop=/usr/bin/cliphist wipe
+ExecStop=/usr/bin/rm -f %C/cliphist/db
 
 [Install]
 WantedBy=default.target
