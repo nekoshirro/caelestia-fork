@@ -8,6 +8,7 @@ Type=oneshot
 RemainAfterExit=true
 ExecStart=/bin/true
 ExecStop=/usr/bin/rm -f %C/cliphist/db
+ExecStop=/usr/bin/cliphist wipe
 
 [Install]
 WantedBy=default.target

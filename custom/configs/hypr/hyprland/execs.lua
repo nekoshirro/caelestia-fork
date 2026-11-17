@@ -7,7 +7,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
 
     -- Clipboard history (wiped on startup for privacy)
-    hl.exec_cmd("wl-copy --clear && rm -f \"${XDG_CACHE_HOME:-$HOME/.cache}/cliphist/db\"")
+    hl.exec_cmd("wl-copy --clear && rm -f \"${XDG_CACHE_HOME:-$HOME/.cache}/cliphist/db\" && cliphist wipe")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
 
