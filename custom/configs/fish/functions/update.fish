@@ -18,6 +18,18 @@ function update --description 'System & AUR update with 16GB anti-OOM swap and f
     if ldd /usr/lib/libcava.so.1 2>/dev/null | grep -q 'not found'
         paru -S --rebuild --noconfirm libcava
     end
+    if ldd (command -v qs) 2>/dev/null | grep -q 'not found'
+        paru -S --rebuild --noconfirm quickshell-git
+    end
+    if ldd /usr/lib/qt6/qml/Caelestia/*/*.so /usr/lib/qt6/qml/Caelestia/*.so 2>/dev/null | grep -q 'not found'
+        if test -d "$HOME/Projects/caelestia-fork"
+            cmake -S "$HOME/Projects/caelestia-fork" -B "$HOME/Projects/caelestia-fork/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/
+            and cmake --build "$HOME/Projects/caelestia-fork/build" -j4
+            and sudo cmake --install "$HOME/Projects/caelestia-fork/build"
+            and sudo /usr/local/bin/patch-caelestia-customizations.sh
+            rm -rf "$HOME/Projects/caelestia-fork/build"
+        end
+    end
 
     echo -e "\n=== [3/4] Deactivating temporary swap ==="
     sudo swapoff /swapfile_temp 2>/dev/null

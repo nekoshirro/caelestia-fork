@@ -717,6 +717,10 @@ if ldd /usr/lib/libcava.so.1 2>/dev/null | grep -q 'not found'; then
     log "Detected broken libcava shared library link; rebuilding libcava..."
     "$AUR_HELPER" -S --rebuild --noconfirm libcava
 fi
+if ldd "$(command -v qs)" 2>/dev/null | grep -q 'not found'; then
+    log "Detected broken quickshell shared library link; rebuilding quickshell-git..."
+    "$AUR_HELPER" -S --rebuild --noconfirm quickshell-git
+fi
 
 log "Building and installing Caelestia Shell from fork source..."
 cd "$SCRIPT_DIR"
