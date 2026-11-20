@@ -19,8 +19,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("gsettings set org.gnome.desktop.interface cursor-theme " .. vars.cursorTheme)
     hl.exec_cmd("gsettings set org.gnome.desktop.interface cursor-size " .. vars.cursorSize)
 
-    -- Location provider and night light
-    hl.exec_cmd("/usr/lib/geoclue-2.0/demos/agent")
+    -- Location provider and night light (respect saved location toggle state)
+    hl.exec_cmd('if [ "$(gsettings get org.gnome.system.location enabled 2>/dev/null)" = "true" ]; then /usr/lib/geoclue-2.0/demos/agent; fi')
     hl.exec_cmd("sleep 1 && gammastep")
 
     -- Forward bluetooth media commands to MPRIS

@@ -672,6 +672,27 @@
             },
             "split-channels": false
         },
+        "limiter#0": {
+            "alr": true,
+            "alr-attack": 5.0,
+            "alr-knee": 0.0,
+            "alr-knee-smooth": -5.0,
+            "alr-release": 100.0,
+            "attack": 1.0,
+            "bypass": false,
+            "dithering": "None",
+            "gain-boost": false,
+            "input-gain": 0.0,
+            "lookahead": 5.0,
+            "mode": "Herm Thin",
+            "output-gain": 0.0,
+            "oversampling": "None",
+            "release": 50.0,
+            "sidechain-preamp": 0.0,
+            "sidechain-type": "Internal",
+            "stereo-link": 100.0,
+            "threshold": -1.5
+        },
         "loudness#0": {
             "bypass": false,
             "clipping": false,
@@ -688,7 +709,8 @@
             "loudness#0",
             "autogain#0",
             "compressor#0",
-            "crossfeed#0"
+            "crossfeed#0",
+            "limiter#0"
         ]
     }
 }

@@ -23,7 +23,6 @@ if [ $exit_code -eq 0 ] && [ "$1" = "connect" ]; then
     fi
 elif [ "$1" = "disconnect" ]; then
     pkill -x warp-taskbar >/dev/null 2>&1 || true
-    sudo systemctl stop warp-svc 2>/dev/null || true
 fi
 
 exit $exit_code

@@ -26,6 +26,10 @@ ShellRoot {
         Brightness;
         Weather.reload();
         Hotspot;
+        Location;
+        Dolby;
+        Airplane;
+        Warp;
 
         if (GlobalConfig.utilities.vpn.enabled)
             VPN;

@@ -151,6 +151,38 @@ PageBase {
         }
 
         ToggleRow {
+            text: Tr.tr("Location")
+            subtext: Tr.tr("Toggle GPS & GeoClue location services")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("location")
+            onToggled: root.setToggleOn("location", checked)
+        }
+
+        ToggleRow {
+            text: Tr.tr("Dolby Audio")
+            subtext: Tr.tr("Toggle EasyEffects Loudness+Autogain with speaker limiter")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("dolby")
+            onToggled: root.setToggleOn("dolby", checked)
+        }
+
+        ToggleRow {
+            text: Tr.tr("Airplane mode")
+            subtext: Tr.tr("Disable or restore all wireless radios")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("airplane")
+            onToggled: root.setToggleOn("airplane", checked)
+        }
+
+        ToggleRow {
+            text: Tr.tr("WARP 1.1.1.1")
+            subtext: Tr.tr("Connect or disconnect Cloudflare WARP")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("warp")
+            onToggled: root.setToggleOn("warp", checked)
+        }
+
+        ToggleRow {
             last: true
             text: Tr.tr("VPN")
             subtext: Tr.tr("Connect or disconnect the VPN")

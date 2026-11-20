@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Bluetooth
 import Caelestia
 import Caelestia.Components
@@ -10,6 +11,7 @@ import Caelestia.I18n
 import Caelestia.State
 import qs.components
 import qs.components.controls
+import qs.components.effects
 import qs.services
 import qs.modules.nexus
 import qs.modules.bar.popouts as BarPopouts
@@ -158,6 +160,62 @@ StyledRect {
                         icon: "notifications_off"
                         checked: PersistentState.doNotDisturb
                         onClicked: PersistentState.doNotDisturb = !PersistentState.doNotDisturb
+                    }
+                }
+                DelegateChoice {
+                    roleValue: "location"
+                    delegate: Toggle {
+                        icon: Location.active ? "location_on" : "location_off"
+                        checked: Location.active
+                        disabled: Location.inProgress
+                        onClicked: Location.toggle()
+                    }
+                }
+                DelegateChoice {
+                    roleValue: "dolby"
+                    delegate: Toggle {
+                        id: dolbyToggle
+
+                        icon: "graphic_eq"
+                        checked: Dolby.active
+                        disabled: Dolby.inProgress
+                        onClicked: Dolby.toggle()
+
+                        Component.onCompleted: label.opacity = 0
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: dolbyToggle.label.implicitHeight
+                            height: width
+                            source: Quickshell.shellPath("assets/icons/dolby.svg")
+                            sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+
+                            layer.enabled: true
+                            layer.effect: Colouriser {
+                                sourceColor: "black"
+                                colorizationColor: dolbyToggle.onColour
+                            }
+                        }
+                    }
+                }
+                DelegateChoice {
+                    roleValue: "airplane"
+                    delegate: Toggle {
+                        icon: Airplane.active ? "airplanemode_active" : "airplanemode_inactive"
+                        checked: Airplane.active
+                        disabled: Airplane.inProgress
+                        onClicked: Airplane.toggle()
+                    }
+                }
+                DelegateChoice {
+                    roleValue: "warp"
+                    delegate: Toggle {
+                        icon: "vpn_lock"
+                        checked: Warp.connected
+                        disabled: Warp.inProgress
+                        onClicked: Warp.toggle()
                     }
                 }
                 DelegateChoice {

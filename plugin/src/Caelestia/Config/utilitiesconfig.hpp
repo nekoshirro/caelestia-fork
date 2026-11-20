@@ -92,6 +92,10 @@ class UtilitiesConfig : public settings::ObjectNode {
             LIST_ENTRY(gameMode, true),
             LIST_ENTRY(hotspot, true),
             LIST_ENTRY(dnd, true),
+            LIST_ENTRY(location, true),
+            LIST_ENTRY(dolby, true),
+            LIST_ENTRY(airplane, true),
+            LIST_ENTRY(warp, true),
             LIST_ENTRY(vpn, false),
         }))
 };

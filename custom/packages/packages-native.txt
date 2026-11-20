@@ -6,6 +6,10 @@ git
 git-lfs
 jq
 bc
+gawk
+procps-ng
+util-linux
+glib2
 sudo
 networkmanager
 wpa_supplicant
@@ -46,6 +50,7 @@ xorg-xhost
 fuzzel
 gammastep
 geoclue
+gsettings-system-schemas
 
 # Audio & Media
 pipewire
@@ -109,6 +114,7 @@ qt6-imageformats
 qt6-multimedia
 qt6-multimedia-ffmpeg
 qt6-shadertools
+qt6-svg
 brightnessctl
 ddcutil
 wdisplays

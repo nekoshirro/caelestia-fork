@@ -75,10 +75,10 @@ if [ "$TOTAL_SWAP_KB" -lt 16000000 ]; then
     sudo fallocate -l 16G /swapfile_temp || sudo dd if=/dev/zero of=/swapfile_temp bs=1M count=16384 status=progress
     sudo chmod 600 /swapfile_temp
     sudo mkswap /swapfile_temp >/dev/null
-    sudo swapon /swapfile_temp
+    sudo swapon -p 32767 /swapfile_temp
     sudo sysctl -q -w vm.swappiness=100 vm.watermark_scale_factor=125 vm.page-cluster=0
     TEMP_SWAP_CREATED=true
-    ok "Activated 16GB temporary swap with swappiness=100."
+    ok "Activated 16GB temporary swap (priority 32767, swappiness=100)."
 else
     ok "Sufficient swap available (${TOTAL_SWAP_KB} kB)."
 fi
@@ -271,12 +271,13 @@ if [ -f "$SCRIPT_DIR/custom/configs/systemd/numlock-vconsole.service" ]; then
     ok "Deployed & enabled numlock-vconsole.service."
 fi
 
-# Enable core system services
+# Enable core system services (all quick toggle backends active at boot)
 sudo systemctl enable gdm.service power-profiles-daemon NetworkManager bluetooth 2>/dev/null || true
-ok "Core system daemons enabled (gdm, power-profiles-daemon, NetworkManager, bluetooth)."
+sudo systemctl unmask geoclue.service 2>/dev/null || true
+sudo systemctl enable --now warp-svc.service 2>/dev/null || true
+ok "Core system daemons enabled (gdm, power-profiles-daemon, NetworkManager, bluetooth, warp-svc, geoclue)."
 
-# Ensure VPN & proxy daemons do not autostart on boot
-sudo systemctl disable warp-svc.service 2>/dev/null || true
+# Keep ProtonVPN daemon manual on boot
 sudo systemctl disable proton.VPN.service 2>/dev/null || true
 
 # Network & DNS Optimization (Upstream Cloudflare/Google DNS fallback & IPv4 Precedence)
@@ -566,7 +567,7 @@ if [ -d "$SCRIPT_DIR/custom/configs/autostart" ]; then
     ok "Autostart applications configured."
 fi
 
-# Ensure ProtonVPN and WARP do not autostart or auto-connect
+# Ensure ProtonVPN does not autostart or auto-connect (WARP daemon stays active for instant quick toggle)
 rm -f "$HOME/.config/autostart/protonvpn-app.desktop" 2>/dev/null || true
 if [ -f "$HOME/.local/share/misterdownloadmanager/downloads.json" ]; then
     python3 -c "
@@ -625,11 +626,19 @@ fi
 
 # Set WARP default protocol to WireGuard and configure split tunneling exclusions
 if command -v warp-cli >/dev/null 2>&1; then
+    sudo systemctl enable --now warp-svc.service 2>/dev/null || true
     warp-cli tunnel protocol set WireGuard 2>/dev/null || true
     for host in daily-cloudcode-pa.googleapis.com jetski-webchannel.googleapis.com generativelanguage.googleapis.com oauth2.googleapis.com content-flashstation-pa.googleapis.com www.googleapis.com googleapis.com; do
         warp-cli tunnel host add "$host" 2>/dev/null || true
     done
     warp-cli disconnect 2>/dev/null || true
+fi
+
+# Enable GNOME/GeoClue location services by default so GPS quick toggle works immediately
+if command -v gsettings >/dev/null 2>&1; then
+    sudo systemctl unmask geoclue.service 2>/dev/null || true
+    sudo systemctl start geoclue.service 2>/dev/null || true
+    gsettings set org.gnome.system.location enabled true 2>/dev/null || true
 fi
 
 # Application icons
@@ -746,7 +755,7 @@ echo -e "Summary of configured features:"
 echo -e " • ${BOLD}Boot & Login${RESET}: GDM autologin to Hyprland, passwordless GNOME Keyring unlock, & NumLock on boot"
 echo -e " • ${BOLD}Auto Theme Switcher${RESET}: Dark mode at 17:00, Light mode at 05:00 with desktop notification"
 echo -e " • ${BOLD}Secure Boot${RESET}: sbctl key manager & automatic pacman kernel signing hook configured"
-echo -e " • ${BOLD}Caelestia Shell${RESET}: Custom build with live video wallpaper support & quick toggles"
+echo -e " • ${BOLD}Caelestia Shell${RESET}: Custom build with live video wallpaper & quick toggles (Location, Dolby/EasyEffects, Airplane, WARP)"
 echo -e " • ${BOLD}Display & Projector${RESET}: Win+P / Fn+Display presentation switcher (Mirror, Extend, PC/Second only) & wdisplays"
 echo -e " • ${BOLD}Default Media Stack${RESET}: Loupe (image viewer) & Haruna (video player) configured as default MIME"
 echo -e " • ${BOLD}Wi-Fi Hotspot${RESET}: create_ap concurrent tethering with WPA3 Transition & Status bar indicator"
