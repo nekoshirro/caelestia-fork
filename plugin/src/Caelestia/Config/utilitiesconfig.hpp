@@ -86,16 +86,16 @@ class UtilitiesConfig : public settings::ObjectNode {
         DEFAULT_ARG({
             LIST_ENTRY(wifi, true),
             LIST_ENTRY(bluetooth, true),
+            LIST_ENTRY(hotspot, true),
+            LIST_ENTRY(airplane, true),
+            LIST_ENTRY(location, true),
+            LIST_ENTRY(warp, true),
+            LIST_ENTRY(dolby, true),
+            LIST_ENTRY(dnd, true),
+            LIST_ENTRY(settings, true),
             LIST_ENTRY(mic, true),
             LIST_ENTRY(darkMode, true),
-            LIST_ENTRY(settings, true),
             LIST_ENTRY(gameMode, true),
-            LIST_ENTRY(hotspot, true),
-            LIST_ENTRY(dnd, true),
-            LIST_ENTRY(location, true),
-            LIST_ENTRY(dolby, true),
-            LIST_ENTRY(airplane, true),
-            LIST_ENTRY(warp, true),
             LIST_ENTRY(vpn, false),
         }))
 };

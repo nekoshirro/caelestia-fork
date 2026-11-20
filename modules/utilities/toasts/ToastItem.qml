@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
@@ -11,6 +12,26 @@ StyledRect {
     id: root
 
     required property Toast modelData
+
+    readonly property bool isSvgIcon: root.modelData.icon.endsWith(".svg")
+    readonly property color iconBadgeColour: {
+        if (root.modelData.type === Toast.Success)
+            return Colours.palette.m3success;
+        if (root.modelData.type === Toast.Warning)
+            return Colours.palette.m3secondaryContainer;
+        if (root.modelData.type === Toast.Error)
+            return Colours.palette.m3error;
+        return Colours.palette.m3primary;
+    }
+    readonly property color iconColour: {
+        if (root.modelData.type === Toast.Success)
+            return Colours.palette.m3onSuccess;
+        if (root.modelData.type === Toast.Warning)
+            return Colours.palette.m3onSecondaryContainer;
+        if (root.modelData.type === Toast.Error)
+            return Colours.palette.m3onError;
+        return Colours.palette.m3onPrimary;
+    }
 
     anchors.left: parent.left
     anchors.right: parent.right
@@ -24,19 +45,19 @@ StyledRect {
             return Colours.palette.m3secondary;
         if (root.modelData.type === Toast.Error)
             return Colours.palette.m3errorContainer;
-        return Colours.palette.m3surface;
+        return Colours.palette.m3surfaceContainer;
     }
 
     border.width: 1
     border.color: {
-        let colour = Colours.palette.m3outlineVariant;
+        let colour = Colours.palette.m3primary;
         if (root.modelData.type === Toast.Success)
             colour = Colours.palette.m3success;
         if (root.modelData.type === Toast.Warning)
             colour = Colours.palette.m3secondaryContainer;
         if (root.modelData.type === Toast.Error)
             colour = Colours.palette.m3error;
-        return Qt.alpha(colour, 0.3);
+        return Qt.alpha(colour, 0.4);
     }
 
     Elevation {
@@ -58,15 +79,7 @@ StyledRect {
 
         StyledRect {
             radius: Tokens.rounding.large
-            color: {
-                if (root.modelData.type === Toast.Success)
-                    return Colours.palette.m3success;
-                if (root.modelData.type === Toast.Warning)
-                    return Colours.palette.m3secondaryContainer;
-                if (root.modelData.type === Toast.Error)
-                    return Colours.palette.m3error;
-                return Colours.palette.m3surfaceContainerHigh;
-            }
+            color: root.iconBadgeColour
 
             implicitWidth: implicitHeight
             implicitHeight: icon.implicitHeight + Tokens.padding.large
@@ -75,17 +88,33 @@ StyledRect {
                 id: icon
 
                 anchors.centerIn: parent
-                text: root.modelData.icon
-                color: {
-                    if (root.modelData.type === Toast.Success)
-                        return Colours.palette.m3onSuccess;
-                    if (root.modelData.type === Toast.Warning)
-                        return Colours.palette.m3onSecondaryContainer;
-                    if (root.modelData.type === Toast.Error)
-                        return Colours.palette.m3onError;
-                    return Colours.palette.m3onSurfaceVariant;
-                }
+                text: root.isSvgIcon ? "info" : root.modelData.icon
+                visible: !root.isSvgIcon
+                color: root.iconColour
                 fontStyle: Tokens.font.icon.builders.large.scale(1.2).build()
+            }
+
+            Loader {
+                anchors.centerIn: parent
+                width: icon.implicitHeight
+                height: width
+                active: root.isSvgIcon
+                visible: active
+
+                sourceComponent: Image {
+                    source: root.modelData.icon.startsWith("/") || root.modelData.icon.startsWith("file://")
+                        ? root.modelData.icon
+                        : Quickshell.shellPath(root.modelData.icon)
+                    sourceSize: Qt.size(Math.max(1, Math.round(width * 2)), Math.max(1, Math.round(height * 2)))
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+
+                    layer.enabled: true
+                    layer.effect: Colouriser {
+                        sourceColor: "black"
+                        colorizationColor: root.iconColour
+                    }
+                }
             }
         }
 
@@ -122,9 +151,9 @@ StyledRect {
                         return Colours.palette.m3onSecondary;
                     if (root.modelData.type === Toast.Error)
                         return Colours.palette.m3onErrorContainer;
-                    return Colours.palette.m3onSurface;
+                    return Colours.palette.m3onSurfaceVariant;
                 }
-                opacity: 0.8
+                opacity: root.modelData.type === Toast.Info ? 1 : 0.8
                 elide: Text.ElideRight
             }
         }

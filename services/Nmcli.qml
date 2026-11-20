@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Caelestia
 import Caelestia.I18n
 
 Singleton {
@@ -932,10 +933,15 @@ Singleton {
             if (result.success) {
                 getWifiStatus(status => {
                     root.wifiEnabled = status;
+                    if (status)
+                        Toaster.toast(Tr.tr("Wi-Fi enabled"), Tr.tr("Wireless networking active"), "wifi");
+                    else
+                        Toaster.toast(Tr.tr("Wi-Fi disabled"), Tr.tr("Wireless networking turned off"), "wifi_off");
                     if (callback)
                         callback(result);
                 });
             } else {
+                Toaster.toast(Tr.tr("Wi-Fi error"), Tr.tr("Failed to change Wi-Fi state"), "wifi_off", Toast.Error);
                 if (callback)
                     callback(result);
             }

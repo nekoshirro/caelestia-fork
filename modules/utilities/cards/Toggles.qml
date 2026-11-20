@@ -36,8 +36,13 @@ StyledRect {
             return true;
         });
     }
-    readonly property int splitIndex: Math.ceil(quickToggles.length / 2)
-    readonly property bool needExtraRow: quickToggles.length > 6
+    readonly property int columnsPerRow: 4
+    readonly property var quickToggleRows: {
+        const rows = [];
+        for (let i = 0; i < quickToggles.length; i += columnsPerRow)
+            rows.push(quickToggles.slice(i, i + columnsPerRow));
+        return rows;
+    }
 
     implicitHeight: layout.implicitHeight + Tokens.padding.extraLargeIncreased
 
@@ -56,13 +61,19 @@ StyledRect {
             font: Tokens.font.body.medium
         }
 
-        QuickToggleRow {
-            model: root.needExtraRow ? root.quickToggles.slice(0, root.splitIndex) : root.quickToggles
-        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Tokens.spacing.small
 
-        QuickToggleRow {
-            visible: root.needExtraRow
-            model: root.needExtraRow ? root.quickToggles.slice(root.splitIndex) : []
+            Repeater {
+                model: root.quickToggleRows
+
+                QuickToggleRow {
+                    required property var modelData
+
+                    model: modelData
+                }
+            }
         }
     }
 
@@ -93,8 +104,14 @@ StyledRect {
                         checked: Bluetooth.defaultAdapter?.enabled ?? false
                         onClicked: {
                             const adapter = Bluetooth.defaultAdapter;
-                            if (adapter)
-                                adapter.enabled = !adapter.enabled;
+                            if (adapter) {
+                                const next = !adapter.enabled;
+                                adapter.enabled = next;
+                                if (next)
+                                    Toaster.toast(Tr.tr("Bluetooth enabled"), Tr.tr("Bluetooth adapter turned on"), "bluetooth");
+                                else
+                                    Toaster.toast(Tr.tr("Bluetooth disabled"), Tr.tr("Bluetooth adapter turned off"), "bluetooth_disabled");
+                            }
                         }
                     }
                 }
@@ -105,8 +122,14 @@ StyledRect {
                         checked: !Audio.sourceMuted
                         onClicked: {
                             const audio = Audio.source?.audio;
-                            if (audio)
-                                audio.muted = !audio.muted;
+                            if (audio) {
+                                const nextMuted = !audio.muted;
+                                audio.muted = nextMuted;
+                                if (nextMuted)
+                                    Toaster.toast(Tr.tr("Microphone muted"), Tr.tr("Audio input muted"), "mic_off");
+                                else
+                                    Toaster.toast(Tr.tr("Microphone unmuted"), Tr.tr("Audio input active"), "mic");
+                            }
                         }
                     }
                 }
@@ -212,10 +235,30 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "warp"
                     delegate: Toggle {
+                        id: warpToggle
+
                         icon: "vpn_lock"
                         checked: Warp.connected
                         disabled: Warp.inProgress
                         onClicked: Warp.toggle()
+
+                        Component.onCompleted: label.opacity = 0
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: warpToggle.label.implicitHeight
+                            height: width
+                            source: Quickshell.shellPath("assets/icons/warp.svg")
+                            sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+
+                            layer.enabled: true
+                            layer.effect: Colouriser {
+                                sourceColor: "black"
+                                colorizationColor: warpToggle.onColour
+                            }
+                        }
                     }
                 }
                 DelegateChoice {

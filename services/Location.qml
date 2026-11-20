@@ -62,35 +62,40 @@ Singleton {
 
         command: ["sh", "-c", "test \"$(gsettings get org.gnome.system.location enabled 2>/dev/null)\" = 'true' && ! systemctl is-enabled geoclue.service 2>/dev/null | grep -q '^masked'"]
         onExited: exitCode => {
-            root.active = (exitCode === 0);
+            if (!root.inProgress)
+                root.active = (exitCode === 0);
         }
     }
 
     Process {
         id: enableProc
 
-        command: ["sh", "-c", "sudo systemctl unmask geoclue.service 2>/dev/null; sudo systemctl start geoclue.service && gsettings set org.gnome.system.location enabled true && (pgrep -f '/usr/lib/geoclue-2.0/demos/agent' >/dev/null 2>&1 || nohup /usr/lib/geoclue-2.0/demos/agent >/dev/null 2>&1 &)"]
+        command: ["sh", "-c", "sudo -n systemctl unmask geoclue.service >/dev/null 2>&1 || true; sudo -n systemctl start geoclue.service && gsettings set org.gnome.system.location enabled true && ([ ! -x /usr/lib/geoclue-2.0/demos/agent ] || pgrep -f '^/usr/lib/geoclue-2.0/demos/agent' >/dev/null 2>&1 || setsid -f /usr/lib/geoclue-2.0/demos/agent </dev/null >/dev/null 2>&1)"]
         onExited: exitCode => {
             root.inProgress = false;
-            root.checkActive();
-            if (exitCode === 0)
+            if (exitCode === 0) {
+                root.active = true;
                 Toaster.toast(Tr.tr("Location enabled"), Tr.tr("GPS & GeoClue location services active"), "location_on");
-            else
+            } else {
                 Toaster.toast(Tr.tr("Location error"), Tr.tr("Failed to enable location services"), "location_off", Toast.Error);
+            }
+            root.checkActive();
         }
     }
 
     Process {
         id: disableProc
 
-        command: ["sh", "-c", "gsettings set org.gnome.system.location enabled false; pkill -f '/usr/lib/geoclue-2.0/demos/agent' 2>/dev/null || true; sudo systemctl mask --now geoclue.service 2>/dev/null"]
+        command: ["sh", "-c", "gsettings set org.gnome.system.location enabled false && (pkill -f '^/usr/lib/geoclue-2.0/demos/agent' 2>/dev/null || true) && sudo -n systemctl mask --now geoclue.service >/dev/null 2>&1"]
         onExited: exitCode => {
             root.inProgress = false;
-            root.checkActive();
-            if (exitCode === 0)
+            if (exitCode === 0) {
+                root.active = false;
                 Toaster.toast(Tr.tr("Location disabled"), Tr.tr("Location services turned off"), "location_off");
-            else
+            } else {
                 Toaster.toast(Tr.tr("Location error"), Tr.tr("Failed to disable location services"), "location_off", Toast.Warning);
+            }
+            root.checkActive();
         }
     }
 
@@ -98,7 +103,10 @@ Singleton {
         interval: 5000
         repeat: true
         running: true
-        onTriggered: root.checkActive()
+        onTriggered: {
+            if (!root.inProgress)
+                root.checkActive();
+        }
     }
 
     Component.onCompleted: checkActive()

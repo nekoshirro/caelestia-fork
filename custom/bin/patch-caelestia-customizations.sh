@@ -458,12 +458,14 @@ if [ -n "$REPO_SRC" ]; then
     if [ -f "$BAR_STATUS_ICONS_QML" ] && ! grep -q 'hotspot: Tr.tr("Hotspot")' "$BAR_STATUS_ICONS_QML"; then
         cp -f "$REPO_SRC/modules/nexus/pages/panels/taskbar/BarStatusIcons.qml" "$BAR_STATUS_ICONS_QML"
     fi
-    if [ -f "$TOGGLES_QML" ] && ! grep -q 'roleValue: "dolby"' "$TOGGLES_QML"; then
+    if [ -f "$TOGGLES_QML" ] && ( ! grep -q 'roleValue: "dolby"' "$TOGGLES_QML" || ! grep -q 'warp.svg' "$TOGGLES_QML" ); then
         cp -f "$REPO_SRC/modules/utilities/cards/Toggles.qml" "$TOGGLES_QML"
         cp -f "$REPO_SRC/modules/nexus/pages/panels/UtilitiesPanel.qml" "$PANEL_QML"
-        mkdir -p /etc/xdg/quickshell/caelestia/assets/icons
-        cp -f "$REPO_SRC/assets/icons/dolby.svg" /etc/xdg/quickshell/caelestia/assets/icons/
         cp -f "$REPO_SRC/services/"{Location,Dolby,Airplane,Warp}.qml /etc/xdg/quickshell/caelestia/services/
+    fi
+    if [ -d "/etc/xdg/quickshell/caelestia" ] && [ -d "$REPO_SRC/assets/icons" ]; then
+        mkdir -p /etc/xdg/quickshell/caelestia/assets/icons
+        cp -f "$REPO_SRC/assets/icons/"*.svg /etc/xdg/quickshell/caelestia/assets/icons/
     fi
 fi
 

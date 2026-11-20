@@ -103,6 +103,62 @@ PageBase {
         }
 
         ToggleRow {
+            text: Tr.tr("Hotspot")
+            subtext: Tr.tr("Toggle Wi-Fi hotspot tethering")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("hotspot")
+            onToggled: root.setToggleOn("hotspot", checked)
+        }
+
+        ToggleRow {
+            text: Tr.tr("Airplane mode")
+            subtext: Tr.tr("Disable or restore all wireless radios")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("airplane")
+            onToggled: root.setToggleOn("airplane", checked)
+        }
+
+        ToggleRow {
+            text: Tr.tr("Location")
+            subtext: Tr.tr("Toggle GPS & GeoClue location services")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("location")
+            onToggled: root.setToggleOn("location", checked)
+        }
+
+        ToggleRow {
+            text: Tr.tr("WARP 1.1.1.1")
+            subtext: Tr.tr("Connect or disconnect Cloudflare WARP")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("warp")
+            onToggled: root.setToggleOn("warp", checked)
+        }
+
+        ToggleRow {
+            text: Tr.tr("Dolby Audio")
+            subtext: Tr.tr("Toggle EasyEffects Loudness+Autogain with speaker limiter")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("dolby")
+            onToggled: root.setToggleOn("dolby", checked)
+        }
+
+        ToggleRow {
+            text: Tr.tr("Do not disturb")
+            subtext: Tr.tr("Silence notifications")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("dnd")
+            onToggled: root.setToggleOn("dnd", checked)
+        }
+
+        ToggleRow {
+            text: Tr.tr("Settings")
+            subtext: Tr.tr("Open the settings window")
+            disabled: !Config.utilities.cards.quickToggles
+            checked: root.isToggleOn("settings")
+            onToggled: root.setToggleOn("settings", checked)
+        }
+
+        ToggleRow {
             text: Tr.tr("Microphone")
             subtext: Tr.tr("Mute or unmute the default source")
             disabled: !Config.utilities.cards.quickToggles
@@ -119,67 +175,11 @@ PageBase {
         }
 
         ToggleRow {
-            text: Tr.tr("Settings")
-            subtext: Tr.tr("Open the settings window")
-            disabled: !Config.utilities.cards.quickToggles
-            checked: root.isToggleOn("settings")
-            onToggled: root.setToggleOn("settings", checked)
-        }
-
-        ToggleRow {
             text: Tr.tr("Game mode")
             subtext: Tr.tr("Toggle game mode")
             disabled: !Config.utilities.cards.quickToggles
             checked: root.isToggleOn("gameMode")
             onToggled: root.setToggleOn("gameMode", checked)
-        }
-
-        ToggleRow {
-            text: Tr.tr("Hotspot")
-            subtext: Tr.tr("Toggle Wi-Fi hotspot tethering")
-            disabled: !Config.utilities.cards.quickToggles
-            checked: root.isToggleOn("hotspot")
-            onToggled: root.setToggleOn("hotspot", checked)
-        }
-
-        ToggleRow {
-            text: Tr.tr("Do not disturb")
-            subtext: Tr.tr("Silence notifications")
-            disabled: !Config.utilities.cards.quickToggles
-            checked: root.isToggleOn("dnd")
-            onToggled: root.setToggleOn("dnd", checked)
-        }
-
-        ToggleRow {
-            text: Tr.tr("Location")
-            subtext: Tr.tr("Toggle GPS & GeoClue location services")
-            disabled: !Config.utilities.cards.quickToggles
-            checked: root.isToggleOn("location")
-            onToggled: root.setToggleOn("location", checked)
-        }
-
-        ToggleRow {
-            text: Tr.tr("Dolby Audio")
-            subtext: Tr.tr("Toggle EasyEffects Loudness+Autogain with speaker limiter")
-            disabled: !Config.utilities.cards.quickToggles
-            checked: root.isToggleOn("dolby")
-            onToggled: root.setToggleOn("dolby", checked)
-        }
-
-        ToggleRow {
-            text: Tr.tr("Airplane mode")
-            subtext: Tr.tr("Disable or restore all wireless radios")
-            disabled: !Config.utilities.cards.quickToggles
-            checked: root.isToggleOn("airplane")
-            onToggled: root.setToggleOn("airplane", checked)
-        }
-
-        ToggleRow {
-            text: Tr.tr("WARP 1.1.1.1")
-            subtext: Tr.tr("Connect or disconnect Cloudflare WARP")
-            disabled: !Config.utilities.cards.quickToggles
-            checked: root.isToggleOn("warp")
-            onToggled: root.setToggleOn("warp", checked)
         }
 
         ToggleRow {
