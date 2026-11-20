@@ -111,6 +111,8 @@ StyledRect {
                                     Toaster.toast(Tr.tr("Bluetooth enabled"), Tr.tr("Bluetooth adapter turned on"), "bluetooth");
                                 else
                                     Toaster.toast(Tr.tr("Bluetooth disabled"), Tr.tr("Bluetooth adapter turned off"), "bluetooth_disabled");
+                            } else {
+                                Toaster.toast(Tr.tr("Bluetooth unavailable"), Tr.tr("No Bluetooth adapter available"), "bluetooth_disabled", Toast.Warning);
                             }
                         }
                     }
@@ -129,6 +131,8 @@ StyledRect {
                                     Toaster.toast(Tr.tr("Microphone muted"), Tr.tr("Audio input muted"), "mic_off");
                                 else
                                     Toaster.toast(Tr.tr("Microphone unmuted"), Tr.tr("Audio input active"), "mic");
+                            } else {
+                                Toaster.toast(Tr.tr("Microphone unavailable"), Tr.tr("No audio input device available"), "mic_off", Toast.Warning);
                             }
                         }
                     }

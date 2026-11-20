@@ -84,11 +84,9 @@ Singleton {
             vol=$(printf '%s' "$sink_info" | awk '{print $2}')
             muted=0
             printf '%s' "$sink_info" | grep -q 'MUTED' && muted=1
-            capped=0
             target="$vol"
             if [ -n "$vol" ] && awk -v v="$vol" -v m="${root.maxSafeVolume}" 'BEGIN {exit !(v > m)}'; then
                 target="${root.maxSafeVolume}"
-                capped=1
             fi
             if [ "$muted" -eq 0 ] && [ -n "$vol" ]; then
                 wpctl set-mute @DEFAULT_AUDIO_SINK@ 1 2>/dev/null || true
@@ -107,27 +105,15 @@ Singleton {
                 sleep 0.04
                 wpctl set-volume @DEFAULT_AUDIO_SINK@ "$target" 2>/dev/null || true
             fi
-            [ "$capped" -eq 1 ] && echo "CAPPED"
             exit $rc
         `]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                onProc.wasCapped = text.includes("CAPPED");
-            }
-        }
-        property bool wasCapped: false
         onExited: exitCode => {
             root.inProgress = false;
             root.checkActive();
-            if (exitCode === 0) {
-                const body = onProc.wasCapped
-                    ? Tr.tr("%1 active (volume capped at 85% for speaker protection)").arg(root.presetName)
-                    : Tr.tr("%1 active with limiter protection").arg(root.presetName);
-                Toaster.toast(Tr.tr("Dolby Audio enabled"), body, "assets/icons/dolby.svg");
-            } else {
-                Toaster.toast(Tr.tr("Dolby Audio error"), Tr.tr("Failed to enable EasyEffects"), "assets/icons/dolby-outline.svg", Toast.Error);
-            }
-            onProc.wasCapped = false;
+            if (exitCode === 0)
+                Toaster.toast(Tr.tr("Dolby Atmos enabled"), "", "assets/icons/dolby.svg");
+            else
+                Toaster.toast(Tr.tr("Dolby Atmos error"), Tr.tr("Failed to enable Dolby Atmos"), "assets/icons/dolby-outline.svg", Toast.Error);
         }
     }
 
@@ -162,9 +148,9 @@ Singleton {
             root.inProgress = false;
             root.checkActive();
             if (exitCode === 0)
-                Toaster.toast(Tr.tr("Dolby Audio disabled"), Tr.tr("EasyEffects bypassed"), "assets/icons/dolby-outline.svg");
+                Toaster.toast(Tr.tr("Dolby Atmos disabled"), "", "assets/icons/dolby-outline.svg");
             else
-                Toaster.toast(Tr.tr("Dolby Audio error"), Tr.tr("Failed to bypass EasyEffects"), "assets/icons/dolby-outline.svg", Toast.Warning);
+                Toaster.toast(Tr.tr("Dolby Atmos error"), Tr.tr("Failed to disable Dolby Atmos"), "assets/icons/dolby-outline.svg", Toast.Warning);
         }
     }
 

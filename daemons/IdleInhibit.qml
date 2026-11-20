@@ -2,6 +2,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Caelestia
+import Caelestia.I18n
 import Caelestia.State
 
 Scope {
@@ -9,8 +11,12 @@ Scope {
 
     Connections {
         function onInhibitIdleChanged(): void {
-            if (RuntimeState.inhibitIdle)
+            if (RuntimeState.inhibitIdle) {
                 RuntimeState.inhibitingIdleSince = new Date().getTime();
+                Toaster.toast(Tr.tr("Keep awake enabled"), Tr.tr("Preventing sleep mode"), "coffee");
+            } else {
+                Toaster.toast(Tr.tr("Keep awake disabled"), Tr.tr("Normal power management"), "coffee");
+            }
         }
 
         target: RuntimeState

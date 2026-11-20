@@ -143,8 +143,9 @@ StyledRect {
 
             StyledText {
                 Layout.fillWidth: true
+                visible: root.modelData.message.length > 0
                 textFormat: Text.StyledText
-                text: Tr.trMarked(root.modelData.message)
+                text: root.modelData.message.length > 0 ? Tr.trMarked(root.modelData.message) : ""
                 color: {
                     if (root.modelData.type === Toast.Success)
                         return Colours.palette.m3onSuccessContainer;

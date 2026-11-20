@@ -461,13 +461,19 @@ if [ -n "$REPO_SRC" ]; then
     if [ -f "$BAR_STATUS_ICONS_QML" ] && ! grep -q 'hotspot: Tr.tr("Hotspot")' "$BAR_STATUS_ICONS_QML"; then
         cp -f "$REPO_SRC/modules/nexus/pages/panels/taskbar/BarStatusIcons.qml" "$BAR_STATUS_ICONS_QML"
     fi
-    if [ -f "$TOGGLES_QML" ] && ( ! grep -q 'roleValue: "dolby"' "$TOGGLES_QML" || ! grep -q 'SvgToggle' "$TOGGLES_QML" || ! grep -q 'warp-outline.svg' "$TOGGLES_QML" || ! grep -q 'dolby-outline.svg' "$TOGGLES_QML" ); then
+    if [ -f "$TOGGLES_QML" ] && ( ! grep -q 'roleValue: "dolby"' "$TOGGLES_QML" || ! grep -q 'SvgToggle' "$TOGGLES_QML" || ! grep -q 'warp-outline.svg' "$TOGGLES_QML" || ! grep -q 'dolby-outline.svg' "$TOGGLES_QML" || ! grep -q 'Bluetooth unavailable' "$TOGGLES_QML" ); then
         cp -f "$REPO_SRC/modules/utilities/cards/Toggles.qml" "$TOGGLES_QML"
         cp -f "$REPO_SRC/modules/nexus/pages/panels/UtilitiesPanel.qml" "$PANEL_QML"
         cp -f "$REPO_SRC/services/"{Location,Dolby,Airplane,Warp}.qml /etc/xdg/quickshell/caelestia/services/
     fi
-    if [ -f "$TOAST_ITEM_QML" ] && ( ! grep -q 'isSvgIcon' "$TOAST_ITEM_QML" || ! grep -q 'fill: 1' "$TOAST_ITEM_QML" ); then
+    if [ -f "/etc/xdg/quickshell/caelestia/services/Dolby.qml" ] && ! grep -q 'Dolby Atmos enabled' "/etc/xdg/quickshell/caelestia/services/Dolby.qml"; then
+        cp -f "$REPO_SRC/services/Dolby.qml" /etc/xdg/quickshell/caelestia/services/Dolby.qml
+    fi
+    if [ -f "$TOAST_ITEM_QML" ] && ( ! grep -q 'isSvgIcon' "$TOAST_ITEM_QML" || ! grep -q 'fill: 1' "$TOAST_ITEM_QML" || ! grep -q 'modelData.message.length > 0' "$TOAST_ITEM_QML" ); then
         cp -f "$REPO_SRC/modules/utilities/toasts/ToastItem.qml" "$TOAST_ITEM_QML"
+    fi
+    if [ -f "/etc/xdg/quickshell/caelestia/daemons/IdleInhibit.qml" ] && ! grep -q 'Keep awake enabled' "/etc/xdg/quickshell/caelestia/daemons/IdleInhibit.qml"; then
+        cp -f "$REPO_SRC/daemons/IdleInhibit.qml" /etc/xdg/quickshell/caelestia/daemons/IdleInhibit.qml
     fi
     if [ -f "$NMCLI_QML" ] && ! grep -q 'Wi-Fi enabled' "$NMCLI_QML"; then
         cp -f "$REPO_SRC/services/Nmcli.qml" "$NMCLI_QML"
