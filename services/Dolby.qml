@@ -125,7 +125,7 @@ Singleton {
                     : Tr.tr("%1 active with limiter protection").arg(root.presetName);
                 Toaster.toast(Tr.tr("Dolby Audio enabled"), body, "assets/icons/dolby.svg");
             } else {
-                Toaster.toast(Tr.tr("Dolby Audio error"), Tr.tr("Failed to enable EasyEffects"), "assets/icons/dolby.svg", Toast.Error);
+                Toaster.toast(Tr.tr("Dolby Audio error"), Tr.tr("Failed to enable EasyEffects"), "assets/icons/dolby-outline.svg", Toast.Error);
             }
             onProc.wasCapped = false;
         }
@@ -162,9 +162,9 @@ Singleton {
             root.inProgress = false;
             root.checkActive();
             if (exitCode === 0)
-                Toaster.toast(Tr.tr("Dolby Audio disabled"), Tr.tr("EasyEffects bypassed"), "assets/icons/dolby.svg");
+                Toaster.toast(Tr.tr("Dolby Audio disabled"), Tr.tr("EasyEffects bypassed"), "assets/icons/dolby-outline.svg");
             else
-                Toaster.toast(Tr.tr("Dolby Audio error"), Tr.tr("Failed to bypass EasyEffects"), "assets/icons/dolby.svg", Toast.Warning);
+                Toaster.toast(Tr.tr("Dolby Audio error"), Tr.tr("Failed to bypass EasyEffects"), "assets/icons/dolby-outline.svg", Toast.Warning);
         }
     }
 

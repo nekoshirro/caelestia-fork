@@ -92,7 +92,7 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "wifi"
                     delegate: Toggle {
-                        icon: "wifi"
+                        icon: Nmcli.wifiEnabled ? "wifi" : "wifi_off"
                         checked: Nmcli.wifiEnabled
                         onClicked: Nmcli.toggleWifi()
                     }
@@ -100,7 +100,7 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "bluetooth"
                     delegate: Toggle {
-                        icon: "bluetooth"
+                        icon: (Bluetooth.defaultAdapter?.enabled ?? false) ? "bluetooth" : "bluetooth_disabled"
                         checked: Bluetooth.defaultAdapter?.enabled ?? false
                         onClicked: {
                             const adapter = Bluetooth.defaultAdapter;
@@ -118,7 +118,7 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "mic"
                     delegate: Toggle {
-                        icon: "mic"
+                        icon: Audio.sourceMuted ? "mic_off" : "mic"
                         checked: !Audio.sourceMuted
                         onClicked: {
                             const audio = Audio.source?.audio;
@@ -152,6 +152,8 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "settings"
                     delegate: Toggle {
+                        id: settingsToggle
+
                         icon: "settings"
                         inactiveOnColour: Colours.palette.m3onSurfaceVariant
                         isToggle: false
@@ -159,6 +161,8 @@ StyledRect {
                             root.screenState.utilities = false;
                             WindowFactory.create();
                         }
+
+                        Component.onCompleted: settingsToggle.label.fill = Qt.binding(() => settingsToggle.pressed ? 1 : 0)
                     }
                 }
                 DelegateChoice {
@@ -180,7 +184,7 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "dnd"
                     delegate: Toggle {
-                        icon: "notifications_off"
+                        icon: PersistentState.doNotDisturb ? "do_not_disturb_on" : "do_not_disturb_off"
                         checked: PersistentState.doNotDisturb
                         onClicked: PersistentState.doNotDisturb = !PersistentState.doNotDisturb
                     }
@@ -196,31 +200,12 @@ StyledRect {
                 }
                 DelegateChoice {
                     roleValue: "dolby"
-                    delegate: Toggle {
-                        id: dolbyToggle
-
-                        icon: "graphic_eq"
+                    delegate: SvgToggle {
+                        activeIcon: "assets/icons/dolby.svg"
+                        inactiveIcon: "assets/icons/dolby-outline.svg"
                         checked: Dolby.active
                         disabled: Dolby.inProgress
                         onClicked: Dolby.toggle()
-
-                        Component.onCompleted: label.opacity = 0
-
-                        Image {
-                            anchors.centerIn: parent
-                            width: dolbyToggle.label.implicitHeight
-                            height: width
-                            source: Quickshell.shellPath("assets/icons/dolby.svg")
-                            sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
-
-                            layer.enabled: true
-                            layer.effect: Colouriser {
-                                sourceColor: "black"
-                                colorizationColor: dolbyToggle.onColour
-                            }
-                        }
                     }
                 }
                 DelegateChoice {
@@ -234,31 +219,12 @@ StyledRect {
                 }
                 DelegateChoice {
                     roleValue: "warp"
-                    delegate: Toggle {
-                        id: warpToggle
-
-                        icon: "vpn_lock"
+                    delegate: SvgToggle {
+                        activeIcon: "assets/icons/warp.svg"
+                        inactiveIcon: "assets/icons/warp-outline.svg"
                         checked: Warp.connected
                         disabled: Warp.inProgress
                         onClicked: Warp.toggle()
-
-                        Component.onCompleted: label.opacity = 0
-
-                        Image {
-                            anchors.centerIn: parent
-                            width: warpToggle.label.implicitHeight
-                            height: width
-                            source: Quickshell.shellPath("assets/icons/warp.svg")
-                            sourceSize: Qt.size(Math.round(width * 2), Math.round(height * 2))
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
-
-                            layer.enabled: true
-                            layer.effect: Colouriser {
-                                sourceColor: "black"
-                                colorizationColor: warpToggle.onColour
-                            }
-                        }
                     }
                 }
                 DelegateChoice {
@@ -277,10 +243,41 @@ StyledRect {
     }
 
     component Toggle: IconButton {
+        activeColour: Colours.palette.m3primary
+        activeOnColour: Colours.palette.m3onPrimary
         inactiveColour: Colours.layer(Colours.palette.m3surfaceContainerHighest, 2)
+        inactiveOnColour: Colours.palette.m3onSurfaceVariant
         fillWidth: true
         isToggle: true
         isRound: true
         shapeMorph: true
+        radiusMorph: true
+    }
+
+    component SvgToggle: Toggle {
+        id: svgToggle
+
+        required property string activeIcon
+        required property string inactiveIcon
+
+        icon: "info"
+
+        Component.onCompleted: svgToggle.label.opacity = 0
+
+        Image {
+            anchors.centerIn: parent
+            width: svgToggle.label.implicitHeight
+            height: width
+            source: Quickshell.shellPath(svgToggle.internalChecked ? svgToggle.activeIcon : svgToggle.inactiveIcon)
+            sourceSize: Qt.size(Math.max(1, Math.round(width * 2)), Math.max(1, Math.round(height * 2)))
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+
+            layer.enabled: true
+            layer.effect: Colouriser {
+                sourceColor: "black"
+                colorizationColor: svgToggle.onColour
+            }
+        }
     }
 }

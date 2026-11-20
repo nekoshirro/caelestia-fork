@@ -94,7 +94,7 @@ Singleton {
                 Toaster.toast(Tr.tr("WARP 1.1.1.1 connected"), Tr.tr("Cloudflare WARP tunnel active"), "assets/icons/warp.svg");
             } else {
                 root.checkStatus();
-                Toaster.toast(Tr.tr("WARP 1.1.1.1 failed"), Tr.tr("Could not connect to Cloudflare WARP"), "assets/icons/warp.svg", Toast.Error);
+                Toaster.toast(Tr.tr("WARP 1.1.1.1 failed"), Tr.tr("Could not connect to Cloudflare WARP"), "assets/icons/warp-outline.svg", Toast.Error);
             }
         }
     }
@@ -108,10 +108,10 @@ Singleton {
             recheckTimer.restart();
             if (exitCode === 0) {
                 root.connected = false;
-                Toaster.toast(Tr.tr("WARP 1.1.1.1 disconnected"), Tr.tr("Cloudflare WARP tunnel turned off"), "assets/icons/warp.svg");
+                Toaster.toast(Tr.tr("WARP 1.1.1.1 disconnected"), Tr.tr("Cloudflare WARP tunnel turned off"), "assets/icons/warp-outline.svg");
             } else {
                 root.checkStatus();
-                Toaster.toast(Tr.tr("WARP 1.1.1.1 error"), Tr.tr("Failed to disconnect Cloudflare WARP"), "assets/icons/warp.svg", Toast.Warning);
+                Toaster.toast(Tr.tr("WARP 1.1.1.1 error"), Tr.tr("Failed to disconnect Cloudflare WARP"), "assets/icons/warp-outline.svg", Toast.Warning);
             }
         }
     }

@@ -435,18 +435,21 @@ if [ -f "/etc/xdg/quickshell/caelestia/shell.qml" ] && ! grep -q "Hotspot;" "/et
     sed -i '/Weather.reload();/a \        Hotspot;' "/etc/xdg/quickshell/caelestia/shell.qml"
 fi
 
-# 14. Hotspot status bar icon & network popout integration
+# 14. Hotspot status bar icon, quick toggles & themed toast integration
 STATUS_ICONS_QML="/etc/xdg/quickshell/caelestia/modules/bar/components/StatusIcons.qml"
 NETWORK_POPOUT_QML="/etc/xdg/quickshell/caelestia/modules/bar/popouts/Network.qml"
 BAR_STATUS_ICONS_QML="/etc/xdg/quickshell/caelestia/modules/nexus/pages/panels/taskbar/BarStatusIcons.qml"
+TOAST_ITEM_QML="/etc/xdg/quickshell/caelestia/modules/utilities/toasts/ToastItem.qml"
+NMCLI_QML="/etc/xdg/quickshell/caelestia/services/Nmcli.qml"
 
-REPO_SRC=""
-for cand in "${SCRIPT_DIR:-}" "$(pwd)" "/home/${SUDO_USER:-hafidz}/Projects/caelestia-fork" "/home/hafidz/Projects/caelestia-fork"; do
-    if [ -f "$cand/modules/bar/components/StatusIcons.qml" ]; then
-        REPO_SRC="$cand"
-        break
-    fi
-done
+if [ -z "$REPO_SRC" ]; then
+    for cand in "${SCRIPT_DIR%/*/*}" "${SCRIPT_DIR:-}" "$(pwd)" "/home/${SUDO_USER:-hafidz}/Projects/caelestia-fork" "/home/hafidz/Projects/caelestia-fork"; do
+        if [ -f "$cand/modules/bar/components/StatusIcons.qml" ]; then
+            REPO_SRC="$cand"
+            break
+        fi
+    done
+fi
 
 if [ -n "$REPO_SRC" ]; then
     if [ -f "$STATUS_ICONS_QML" ] && ! grep -q 'roleValue: "hotspot"' "$STATUS_ICONS_QML"; then
@@ -458,10 +461,16 @@ if [ -n "$REPO_SRC" ]; then
     if [ -f "$BAR_STATUS_ICONS_QML" ] && ! grep -q 'hotspot: Tr.tr("Hotspot")' "$BAR_STATUS_ICONS_QML"; then
         cp -f "$REPO_SRC/modules/nexus/pages/panels/taskbar/BarStatusIcons.qml" "$BAR_STATUS_ICONS_QML"
     fi
-    if [ -f "$TOGGLES_QML" ] && ( ! grep -q 'roleValue: "dolby"' "$TOGGLES_QML" || ! grep -q 'warp.svg' "$TOGGLES_QML" ); then
+    if [ -f "$TOGGLES_QML" ] && ( ! grep -q 'roleValue: "dolby"' "$TOGGLES_QML" || ! grep -q 'SvgToggle' "$TOGGLES_QML" || ! grep -q 'warp-outline.svg' "$TOGGLES_QML" || ! grep -q 'dolby-outline.svg' "$TOGGLES_QML" ); then
         cp -f "$REPO_SRC/modules/utilities/cards/Toggles.qml" "$TOGGLES_QML"
         cp -f "$REPO_SRC/modules/nexus/pages/panels/UtilitiesPanel.qml" "$PANEL_QML"
         cp -f "$REPO_SRC/services/"{Location,Dolby,Airplane,Warp}.qml /etc/xdg/quickshell/caelestia/services/
+    fi
+    if [ -f "$TOAST_ITEM_QML" ] && ( ! grep -q 'isSvgIcon' "$TOAST_ITEM_QML" || ! grep -q 'fill: 1' "$TOAST_ITEM_QML" ); then
+        cp -f "$REPO_SRC/modules/utilities/toasts/ToastItem.qml" "$TOAST_ITEM_QML"
+    fi
+    if [ -f "$NMCLI_QML" ] && ! grep -q 'Wi-Fi enabled' "$NMCLI_QML"; then
+        cp -f "$REPO_SRC/services/Nmcli.qml" "$NMCLI_QML"
     fi
     if [ -d "/etc/xdg/quickshell/caelestia" ] && [ -d "$REPO_SRC/assets/icons" ]; then
         mkdir -p /etc/xdg/quickshell/caelestia/assets/icons
