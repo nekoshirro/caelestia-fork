@@ -109,11 +109,13 @@ Singleton {
         `]
         onExited: exitCode => {
             root.inProgress = false;
-            root.checkActive();
-            if (exitCode === 0)
+            if (exitCode === 0) {
+                root.active = true;
                 Toaster.toast(Tr.tr("Dolby Atmos enabled"), "", "assets/icons/dolby.svg");
-            else
+            } else {
                 Toaster.toast(Tr.tr("Dolby Atmos error"), Tr.tr("Failed to enable Dolby Atmos"), "assets/icons/dolby-outline.svg", Toast.Error);
+            }
+            root.checkActive();
         }
     }
 
@@ -146,11 +148,13 @@ Singleton {
         `]
         onExited: exitCode => {
             root.inProgress = false;
-            root.checkActive();
-            if (exitCode === 0)
+            if (exitCode === 0) {
+                root.active = false;
                 Toaster.toast(Tr.tr("Dolby Atmos disabled"), "", "assets/icons/dolby-outline.svg");
-            else
+            } else {
                 Toaster.toast(Tr.tr("Dolby Atmos error"), Tr.tr("Failed to disable Dolby Atmos"), "assets/icons/dolby-outline.svg", Toast.Warning);
+            }
+            root.checkActive();
         }
     }
 

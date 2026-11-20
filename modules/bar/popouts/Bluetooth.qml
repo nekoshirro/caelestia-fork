@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Bluetooth
+import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
 import qs.components
@@ -31,8 +32,15 @@ ColumnLayout {
         checked: Bluetooth.defaultAdapter?.enabled ?? false
         toggle.onToggled: {
             const adapter = Bluetooth.defaultAdapter;
-            if (adapter)
+            if (adapter) {
                 adapter.enabled = checked;
+                if (checked)
+                    Toaster.toast(Tr.tr("Bluetooth enabled"), Tr.tr("Bluetooth adapter turned on"), "bluetooth");
+                else
+                    Toaster.toast(Tr.tr("Bluetooth disabled"), Tr.tr("Bluetooth adapter turned off"), "bluetooth_disabled");
+            } else {
+                Toaster.toast(Tr.tr("Bluetooth unavailable"), Tr.tr("No Bluetooth adapter available"), "bluetooth_disabled", Toast.Warning);
+            }
         }
     }
 

@@ -4,7 +4,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Caelestia
 import Caelestia.Config
+import Caelestia.I18n
 import Caelestia.Images
 import qs.services
 import qs.utils
@@ -80,6 +82,10 @@ Singleton {
 
     function setMode(mode: string): void {
         Quickshell.execDetached(["caelestia", "scheme", "set", "--notify", "-m", mode]);
+        if (mode === "dark")
+            Toaster.toast(Tr.tr("Dark mode enabled"), Tr.tr("Applied dark theme palette"), "dark_mode");
+        else if (mode === "light")
+            Toaster.toast(Tr.tr("Light mode enabled"), Tr.tr("Applied light theme palette"), "light_mode");
     }
 
     function reloadHyprRules(): void {

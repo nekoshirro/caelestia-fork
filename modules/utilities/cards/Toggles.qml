@@ -123,8 +123,8 @@ StyledRect {
                         icon: Audio.sourceMuted ? "mic_off" : "mic"
                         checked: !Audio.sourceMuted
                         onClicked: {
-                            const audio = Audio.source?.audio;
-                            if (audio) {
+                            if (Audio.source?.ready && Audio.source?.audio) {
+                                const audio = Audio.source.audio;
                                 const nextMuted = !audio.muted;
                                 audio.muted = nextMuted;
                                 if (nextMuted)
@@ -142,15 +142,7 @@ StyledRect {
                     delegate: Toggle {
                         icon: Colours.light ? "light_mode" : "dark_mode"
                         checked: !Colours.light
-                        onClicked: {
-                            if (Colours.light) {
-                                Colours.setMode("dark");
-                                Toaster.toast(Tr.tr("Dark mode enabled"), Tr.tr("Applied dark theme palette"), "dark_mode");
-                            } else {
-                                Colours.setMode("light");
-                                Toaster.toast(Tr.tr("Light mode enabled"), Tr.tr("Applied light theme palette"), "light_mode");
-                            }
-                        }
+                        onClicked: Colours.setMode(Colours.light ? "dark" : "light")
                     }
                 }
                 DelegateChoice {
@@ -182,6 +174,7 @@ StyledRect {
                     delegate: Toggle {
                         icon: Hotspot.active ? "wifi_tethering" : "wifi_tethering_off"
                         checked: Hotspot.active
+                        disabled: Hotspot.inProgress
                         onClicked: Hotspot.toggle()
                     }
                 }

@@ -255,7 +255,7 @@ if [ -f "/usr/share/applications/mpv.desktop" ]; then
     fi
 fi
 
-# 12. Quick Toggles - Add darkMode & hotspot toggles with popup toasts
+# 12. Quick Toggles - Ensure Caelestia import & hotspot toggle
 TOGGLES_QML="/etc/xdg/quickshell/caelestia/modules/utilities/cards/Toggles.qml"
 if [ -f "$TOGGLES_QML" ]; then
     python3 -c '
@@ -265,34 +265,6 @@ with open("/etc/xdg/quickshell/caelestia/modules/utilities/cards/Toggles.qml", "
 # Ensure Caelestia import for Toaster
 if "import Caelestia\n" not in c and "import Caelestia " not in c:
     c = c.replace("import Caelestia.Components", "import Caelestia\nimport Caelestia.Components", 1)
-
-# Ensure darkMode has popup toasts
-dark_target = """                DelegateChoice {
-                    roleValue: "darkMode"
-                    delegate: Toggle {
-                        icon: Colours.light ? "light_mode" : "dark_mode"
-                        checked: !Colours.light
-                        onClicked: Colours.setMode(Colours.light ? "dark" : "light")
-                    }
-                }"""
-dark_replacement = """                DelegateChoice {
-                    roleValue: "darkMode"
-                    delegate: Toggle {
-                        icon: Colours.light ? "light_mode" : "dark_mode"
-                        checked: !Colours.light
-                        onClicked: {
-                            if (Colours.light) {
-                                Colours.setMode("dark");
-                                Toaster.toast(Tr.tr("Dark mode enabled"), Tr.tr("Applied dark theme palette"), "dark_mode");
-                            } else {
-                                Colours.setMode("light");
-                                Toaster.toast(Tr.tr("Light mode enabled"), Tr.tr("Applied light theme palette"), "light_mode");
-                            }
-                        }
-                    }
-                }"""
-if dark_target in c:
-    c = c.replace(dark_target, dark_replacement, 1)
 
 # Replace wallpaperPlaying with hotspot
 wp_target = """                DelegateChoice {
@@ -308,6 +280,7 @@ hotspot_replacement = """                DelegateChoice {
                     delegate: Toggle {
                         icon: Hotspot.active ? "wifi_tethering" : "wifi_tethering_off"
                         checked: Hotspot.active
+                        disabled: Hotspot.inProgress
                         onClicked: Hotspot.toggle()
                     }
                 }"""
@@ -439,8 +412,6 @@ fi
 STATUS_ICONS_QML="/etc/xdg/quickshell/caelestia/modules/bar/components/StatusIcons.qml"
 NETWORK_POPOUT_QML="/etc/xdg/quickshell/caelestia/modules/bar/popouts/Network.qml"
 BAR_STATUS_ICONS_QML="/etc/xdg/quickshell/caelestia/modules/nexus/pages/panels/taskbar/BarStatusIcons.qml"
-TOAST_ITEM_QML="/etc/xdg/quickshell/caelestia/modules/utilities/toasts/ToastItem.qml"
-NMCLI_QML="/etc/xdg/quickshell/caelestia/services/Nmcli.qml"
 
 if [ -z "$REPO_SRC" ]; then
     for cand in "${SCRIPT_DIR%/*/*}" "${SCRIPT_DIR:-}" "$(pwd)" "/home/${SUDO_USER:-hafidz}/Projects/caelestia-fork" "/home/hafidz/Projects/caelestia-fork"; do
@@ -461,23 +432,28 @@ if [ -n "$REPO_SRC" ]; then
     if [ -f "$BAR_STATUS_ICONS_QML" ] && ! grep -q 'hotspot: Tr.tr("Hotspot")' "$BAR_STATUS_ICONS_QML"; then
         cp -f "$REPO_SRC/modules/nexus/pages/panels/taskbar/BarStatusIcons.qml" "$BAR_STATUS_ICONS_QML"
     fi
-    if [ -f "$TOGGLES_QML" ] && ( ! grep -q 'roleValue: "dolby"' "$TOGGLES_QML" || ! grep -q 'SvgToggle' "$TOGGLES_QML" || ! grep -q 'warp-outline.svg' "$TOGGLES_QML" || ! grep -q 'dolby-outline.svg' "$TOGGLES_QML" || ! grep -q 'Bluetooth unavailable' "$TOGGLES_QML" ); then
-        cp -f "$REPO_SRC/modules/utilities/cards/Toggles.qml" "$TOGGLES_QML"
-        cp -f "$REPO_SRC/modules/nexus/pages/panels/UtilitiesPanel.qml" "$PANEL_QML"
-        cp -f "$REPO_SRC/services/"{Location,Dolby,Airplane,Warp}.qml /etc/xdg/quickshell/caelestia/services/
-    fi
-    if [ -f "/etc/xdg/quickshell/caelestia/services/Dolby.qml" ] && ! grep -q 'Dolby Atmos enabled' "/etc/xdg/quickshell/caelestia/services/Dolby.qml"; then
-        cp -f "$REPO_SRC/services/Dolby.qml" /etc/xdg/quickshell/caelestia/services/Dolby.qml
-    fi
-    if [ -f "$TOAST_ITEM_QML" ] && ( ! grep -q 'isSvgIcon' "$TOAST_ITEM_QML" || ! grep -q 'fill: 1' "$TOAST_ITEM_QML" || ! grep -q 'modelData.message.length > 0' "$TOAST_ITEM_QML" ); then
-        cp -f "$REPO_SRC/modules/utilities/toasts/ToastItem.qml" "$TOAST_ITEM_QML"
-    fi
-    if [ -f "/etc/xdg/quickshell/caelestia/daemons/IdleInhibit.qml" ] && ! grep -q 'Keep awake enabled' "/etc/xdg/quickshell/caelestia/daemons/IdleInhibit.qml"; then
-        cp -f "$REPO_SRC/daemons/IdleInhibit.qml" /etc/xdg/quickshell/caelestia/daemons/IdleInhibit.qml
-    fi
-    if [ -f "$NMCLI_QML" ] && ! grep -q 'Wi-Fi enabled' "$NMCLI_QML"; then
-        cp -f "$REPO_SRC/services/Nmcli.qml" "$NMCLI_QML"
-    fi
+    for rel in \
+        modules/utilities/cards/Toggles.qml \
+        modules/nexus/pages/panels/UtilitiesPanel.qml \
+        modules/utilities/toasts/ToastItem.qml \
+        modules/bar/popouts/Bluetooth.qml \
+        modules/nexus/pages/BluetoothPage.qml \
+        modules/drawers/ContentWindow.qml \
+        daemons/IdleInhibit.qml \
+        services/Colours.qml \
+        services/Nmcli.qml \
+        services/Location.qml \
+        services/Dolby.qml \
+        services/Airplane.qml \
+        services/Warp.qml; do
+        src="$REPO_SRC/$rel"
+        dst="/etc/xdg/quickshell/caelestia/$rel"
+        if [ -f "$src" ] && [ -d "$(dirname "$dst")" ] && ! cmp -s "$src" "$dst"; then
+            cp -f "$src" "$dst"
+        fi
+    done
+    # Remove stale legacy GameMode service so daemons/GameMode.qml owns gameMode IPC & RuntimeState.gameMode
+    rm -f /etc/xdg/quickshell/caelestia/services/GameMode.qml
     if [ -d "/etc/xdg/quickshell/caelestia" ] && [ -d "$REPO_SRC/assets/icons" ]; then
         mkdir -p /etc/xdg/quickshell/caelestia/assets/icons
         cp -f "$REPO_SRC/assets/icons/"*.svg /etc/xdg/quickshell/caelestia/assets/icons/
