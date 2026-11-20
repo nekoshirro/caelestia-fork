@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=9Router
+GenericName=AI Router & Gateway
+Comment=9Router AI Router Dashboard
+Exec=google-chrome-stable --app=http://localhost:20128/dashboard
+Icon=9router
+Terminal=false
+Categories=Development;Network;
+StartupNotify=true
+Actions=NewTab;
+
+[Desktop Action NewTab]
+Name=Open in Browser Tab
+Exec=google-chrome-stable http://localhost:20128/dashboard

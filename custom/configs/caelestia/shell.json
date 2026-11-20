@@ -5,12 +5,13 @@
         }
     },
     "background": {
-        "wallpaperEnabled": true
+        "wallpaperEnabled": false
     },
     "bar": {
         "activeWindow": {
             "compact": true,
-            "inverted": true
+            "inverted": true,
+            "showOnHover": true
         },
         "clock": {
             "background": true,
@@ -19,6 +20,7 @@
         },
         "persistent": true,
         "popouts": {
+            "activeWindow": true,
             "statusIcons": true,
             "tray": true
         },
@@ -63,14 +65,22 @@
             "recolour": true
         },
         "workspaces": {
-            "occupiedBg": false
+            "activeIndicator": true,
+            "activeTrail": true,
+            "occupiedBg": true,
+            "perMonitor": true,
+            "showUnoccupied": true,
+            "showWindows": true,
+            "showWindowsOnSpecialWorkspaces": true,
+            "shown": 4
         }
     },
     "dashboard": {
         "performance": {
             "showBattery": true,
             "showCpu": true,
-            "showGpu": true
+            "showGpu": true,
+            "showNetwork": true
         },
         "showClockSeconds": false,
         "showWeather": true
@@ -88,6 +98,9 @@
             "apps": false
         }
     },
+    "notifs": {
+        "openExpanded": true
+    },
     "services": {
         "clockFormat": "TwentyFourHour",
         "gpuType": "Generic",
@@ -97,19 +110,58 @@
     },
     "utilities": {
         "quickToggles": [
-            { "enabled": true, "id": "wifi" },
-            { "enabled": true, "id": "bluetooth" },
-            { "enabled": true, "id": "hotspot" },
-            { "enabled": true, "id": "airplane" },
-            { "enabled": true, "id": "location" },
-            { "enabled": true, "id": "warp" },
-            { "enabled": true, "id": "dolby" },
-            { "enabled": true, "id": "dnd" },
-            { "enabled": true, "id": "settings" },
-            { "enabled": true, "id": "mic" },
-            { "enabled": true, "id": "darkMode" },
-            { "enabled": true, "id": "gameMode" },
-            { "enabled": false, "id": "vpn" }
+            {
+                "enabled": true,
+                "id": "wifi"
+            },
+            {
+                "enabled": true,
+                "id": "bluetooth"
+            },
+            {
+                "enabled": true,
+                "id": "hotspot"
+            },
+            {
+                "enabled": true,
+                "id": "airplane"
+            },
+            {
+                "enabled": true,
+                "id": "location"
+            },
+            {
+                "enabled": true,
+                "id": "warp"
+            },
+            {
+                "enabled": true,
+                "id": "dolby"
+            },
+            {
+                "enabled": true,
+                "id": "dnd"
+            },
+            {
+                "enabled": true,
+                "id": "settings"
+            },
+            {
+                "enabled": true,
+                "id": "mic"
+            },
+            {
+                "enabled": true,
+                "id": "darkMode"
+            },
+            {
+                "enabled": true,
+                "id": "gameMode"
+            },
+            {
+                "enabled": false,
+                "id": "vpn"
+            }
         ],
         "toasts": {
             "nowPlaying": false

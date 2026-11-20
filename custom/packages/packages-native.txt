@@ -1,16 +1,30 @@
 # Base & System Utilities
+base
 base-devel
+linux-zen
+linux-zen-headers
+linux-firmware
+amd-ucode
+sof-firmware
+mkinitcpio
+efibootmgr
+efitools
+acpica
+dmidecode
 curl
 wget
 git
 git-lfs
+github-cli
 jq
 bc
 gawk
+lsof
 procps-ng
 util-linux
 glib2
 sudo
+pacman-contrib
 networkmanager
 wpa_supplicant
 dnsmasq
@@ -18,6 +32,7 @@ iw
 wireless-regdb
 hostapd
 iptables
+whois
 bluez
 bluez-utils
 power-profiles-daemon
@@ -28,11 +43,13 @@ seahorse
 python-secretstorage
 ufw
 zram-generator
+plymouth
 sbctl
 fwupd
 trash-cli
 7zip
 unrar
+innoextract
 erofs-utils
 ntfs-3g
 usbutils
@@ -45,12 +62,15 @@ xdg-user-dirs
 wl-clipboard
 cliphist
 hyprpicker
+wtype
 ydotool
 xorg-xhost
 fuzzel
 gammastep
 geoclue
 gsettings-system-schemas
+gnome-control-center
+frameworkintegration
 
 # Audio & Media
 pipewire
@@ -67,6 +87,9 @@ calf
 zam-plugins-lv2
 mda.lv2
 ffmpegthumbnailer
+ffms2
+vapoursynth-plugin-bestsource
+vapoursynth-plugin-mvtools
 
 # File Management & System Tools
 thunar
@@ -100,12 +123,15 @@ nano
 nodejs
 npm
 python-pip
+python-scipy
+uv
 jdk11-openjdk
 jdk17-openjdk
 lazygit
 cmake
 ninja
 lld
+opencode-desktop
 
 # Caelestia Shell Dependencies
 qt6-base
@@ -131,14 +157,23 @@ noto-fonts-cjk
 noto-fonts-emoji
 ttf-jetbrains-mono-nerd
 
-# Graphics & Hardware Support (General)
+# Graphics & Hardware Support (AMD + NVIDIA Hybrid & Multilib)
 vulkan-radeon
-libva-utils
+nvidia-open-dkms
+nvidia-settings
+nvidia-utils
+opencl-nvidia
+lib32-mesa
+lib32-nvidia-utils
+lib32-opencl-nvidia
+lib32-vulkan-radeon
 
 # Flatpak Engine
 flatpak
 
-# Media Viewers & Utilities
+# Browsers, VPN, Media Viewers & Utilities
+firefox
+proton-vpn-gtk-app
 loupe
 haruna
 aria2

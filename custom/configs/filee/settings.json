@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 63,
+  "schemaVersion": 94,
   "language": "auto",
   "startWithSystem": true,
   "contextMenuEnabled": true,
@@ -9,6 +9,7 @@
   "historyLimit": 200,
   "showInDock": true,
   "showMenuBarIcon": false,
+  "coloredMenuBarIcon": false,
   "whatsNewSeenVersion": "2.2.0",
   "notifiedEngineVersions": {},
   "paused": false,
@@ -16,12 +17,16 @@
     "style": "Soft",
     "mode": "System",
     "accent": "#378ADD",
-    "cornerRadius": 16
+    "cornerRadius": 16,
+    "useSystemFont": false
   },
   "donut": {
     "outerRadius": 150,
     "holeRatio": 0.42,
     "opacity": 0.96,
+    "showCaptions": true,
+    "groupRingSize": 1,
+    "groupRingSpread": 1,
     "flipKey": "Tab",
     "flipWithWheel": true
   },
@@ -35,7 +40,8 @@
       "dragThreshold": 0,
       "holdMilliseconds": 450,
       "scope": "FileManager",
-      "clipboard": false
+      "clipboard": false,
+      "face": "Front"
     },
     {
       "id": "274b0ebc",
@@ -47,7 +53,8 @@
       "dragThreshold": 0,
       "holdMilliseconds": 450,
       "scope": "FileManager",
-      "clipboard": false
+      "clipboard": false,
+      "face": "Front"
     }
   ],
   "excludedProcesses": [],
@@ -94,7 +101,8 @@
   },
   "browserDrops": {
     "folder": "",
-    "saveOnlyConverted": false
+    "saveOnlyConverted": false,
+    "allowLocalNetwork": false
   },
   "engineOwnCopies": {},
   "libreOfficeForSlides": true,
@@ -102,6 +110,7 @@
   "libreOfficeForDocuments": false,
   "libreOfficeForSheets": false,
   "keepFileDates": false,
+  "collectDroppedFiles": false,
   "zipGeoResults": false,
   "uiScale": 1,
   "navCollapsed": false,

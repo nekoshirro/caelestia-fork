@@ -54,6 +54,7 @@ x-scheme-handler/https=google-chrome.desktop
 x-scheme-handler/ton=org.telegram.desktop.desktop
 x-scheme-handler/tonsite=org.telegram.desktop.desktop
 x-scheme-handler/unknown=google-chrome.desktop
+x-scheme-handler/opencode=ai.opencode.desktop.desktop
 
 [Added Associations]
 application/pdf=ai.storyteller.pdfcraft.desktop;appimagelauncher.desktop;appimagekit_4242ab03a97688cdaadc848c1fc69e12-PDFCraft.desktop;
@@ -71,6 +72,7 @@ video/x-matroska=org.kde.haruna.desktop;
 x-scheme-handler/antigravity=antigravity.desktop;
 x-scheme-handler/ton=org.telegram.desktop.desktop;
 x-scheme-handler/tonsite=org.telegram.desktop.desktop;
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=ai.storyteller.wordcraft.desktop;
 
 [Removed Associations]
 application/pdf=brave-browser.desktop;google-chrome.desktop;com.google.Chrome.desktop;gcr-prompter.desktop;
@@ -79,4 +81,3 @@ text/x-patch=micro.desktop;
 video/matroska=mpv.desktop;
 video/mp4=mpv.desktop;
 video/x-matroska=mpv.desktop;
-

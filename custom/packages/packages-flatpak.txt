@@ -6,3 +6,6 @@ REMOTE:flathub https://dl.flathub.org/repo/
 # Format: app_id [installation: system|user]
 APP:com.spotify.Client:system
 APP:org.gnome.TextEditor:system
+APP:ai.storyteller.deckcraft:user
+APP:ai.storyteller.gridcraft:user
+APP:ai.storyteller.wordcraft:user

@@ -132,11 +132,25 @@ ok "Using AUR helper: $AUR_HELPER"
 # ------------------------------------------------------------------------------
 # 4. Native Pacman Packages Installation
 # ------------------------------------------------------------------------------
+# Ensure [multilib] repository is enabled for lib32-* GPU/Vulkan packages
+if [ -f /etc/pacman.conf ] && ! grep -q '^\[multilib\]' /etc/pacman.conf; then
+    log "Enabling [multilib] repository in /etc/pacman.conf..."
+    sudo sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//}' /etc/pacman.conf
+    sudo pacman -Sy --noconfirm || true
+fi
+
 log "Installing official native pacman packages..."
 NATIVE_PKGS_FILE="$SCRIPT_DIR/custom/packages/packages-native.txt"
 if [ -f "$NATIVE_PKGS_FILE" ]; then
     mapfile -t NATIVE_PKGS < <(grep -v -E '^\s*#|^\s*$' "$NATIVE_PKGS_FILE")
-    sudo pacman -S --needed --noconfirm "${NATIVE_PKGS[@]}"
+    if ! sudo pacman -S --needed --noconfirm "${NATIVE_PKGS[@]}"; then
+        warn "Batch native package install encountered errors. Retrying individually..."
+        for pkg in "${NATIVE_PKGS[@]}"; do
+            if ! pacman -Qi "$pkg" >/dev/null 2>&1; then
+                sudo pacman -S --needed --noconfirm "$pkg" || warn "Failed to install native package: $pkg"
+            fi
+        done
+    fi
     ok "Native packages installed successfully."
 else
     warn "packages-native.txt not found, skipping."
@@ -263,7 +277,11 @@ EOF
 sudo chmod 600 "/var/lib/AccountsService/users/$TARGET_USER" 2>/dev/null || true
 ok "Configured GDM autologin for $TARGET_USER."
 
-# Virtual Consoles NumLock Service
+# Virtual Consoles NumLock & ZRAM Generator Config
+if [ -f "$SCRIPT_DIR/custom/configs/systemd/zram-generator.conf" ]; then
+    sudo cp -f "$SCRIPT_DIR/custom/configs/systemd/zram-generator.conf" /etc/systemd/zram-generator.conf
+    ok "Deployed /etc/systemd/zram-generator.conf."
+fi
 if [ -f "$SCRIPT_DIR/custom/configs/systemd/numlock-vconsole.service" ]; then
     sudo cp -f "$SCRIPT_DIR/custom/configs/systemd/numlock-vconsole.service" /etc/systemd/system/
     sudo systemctl daemon-reload 2>/dev/null || true
@@ -271,11 +289,11 @@ if [ -f "$SCRIPT_DIR/custom/configs/systemd/numlock-vconsole.service" ]; then
     ok "Deployed & enabled numlock-vconsole.service."
 fi
 
-# Enable core system services (all quick toggle backends active at boot)
-sudo systemctl enable gdm.service power-profiles-daemon NetworkManager bluetooth 2>/dev/null || true
+# Enable core system services (all quick toggle backends & laptop hardware active at boot)
+sudo systemctl enable gdm.service power-profiles-daemon NetworkManager bluetooth cups.service ufw.service legionaura.service fstrim.timer systemd-timesyncd.service 2>/dev/null || true
 sudo systemctl unmask geoclue.service 2>/dev/null || true
 sudo systemctl enable --now warp-svc.service 2>/dev/null || true
-ok "Core system daemons enabled (gdm, power-profiles-daemon, NetworkManager, bluetooth, warp-svc, geoclue)."
+ok "Core system daemons enabled (gdm, power-profiles-daemon, NetworkManager, bluetooth, cups, ufw, legionaura, fstrim, warp-svc, geoclue)."
 
 # Keep ProtonVPN daemon manual on boot
 sudo systemctl disable proton.VPN.service 2>/dev/null || true
@@ -713,11 +731,12 @@ ok "Font cache refreshed."
 # ------------------------------------------------------------------------------
 # 12. Build & Install Caelestia Shell from Source
 # ------------------------------------------------------------------------------
-if ldd /usr/lib/libcava.so.1 2>/dev/null | grep -q 'not found'; then
+if [ -f /usr/lib/libcava.so.1 ] && ldd /usr/lib/libcava.so.1 2>/dev/null | grep -q 'not found'; then
     log "Detected broken libcava shared library link; rebuilding libcava..."
     "$AUR_HELPER" -S --rebuild --noconfirm libcava
 fi
-if ldd "$(command -v qs)" 2>/dev/null | grep -q 'not found'; then
+QS_BIN="$(command -v qs || true)"
+if [ -n "$QS_BIN" ] && ldd "$QS_BIN" 2>/dev/null | grep -q 'not found'; then
     log "Detected broken quickshell shared library link; rebuilding quickshell-git..."
     "$AUR_HELPER" -S --rebuild --noconfirm quickshell-git
 fi
@@ -731,9 +750,22 @@ cmake -B build -G Ninja \
     -DVERSION=2.5.0 \
     -DDISTRIBUTOR="Caelestia-Fork (custom build)"
 
-cmake --build build
+# Guard against OOM/thrashing during C++ linking on <=12GB RAM laptops
+TOTAL_MEM_KB=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
+BUILD_JOBS="$(nproc)"
+if [ "$TOTAL_MEM_KB" -lt 12000000 ] && [ "$BUILD_JOBS" -gt 4 ]; then
+    BUILD_JOBS=4
+fi
+cmake --build build -j"$BUILD_JOBS"
 sudo cmake --install build
-ok "Caelestia Shell compiled and installed to system."
+
+# Post-install shared library integrity check
+BROKEN_LIBS=$(find /usr/lib/qt6/qml/Caelestia -name '*.so' -exec ldd {} + 2>/dev/null | grep 'not found' || true)
+if [ -n "$BROKEN_LIBS" ]; then
+    warn "Detected missing shared libraries in Caelestia plugins:\n$BROKEN_LIBS"
+else
+    ok "Caelestia Shell compiled, installed, and verified (all shared library links intact)."
+fi
 
 # ------------------------------------------------------------------------------
 # 13. System Patches (theme.py, ProtonVPN Keyring, Filee Tray, PAM nodelay)
@@ -750,6 +782,7 @@ systemctl --user daemon-reload || true
 systemctl --user enable filee.service || true
 systemctl --user enable wipe-clipboard.service || true
 systemctl --user enable --now caelestia-theme-auto.timer || true
+systemctl --user enable 9router.service 2>/dev/null || true
 ok "User services enabled."
 
 # ------------------------------------------------------------------------------

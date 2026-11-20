@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ZapFast
+Comment=Start ZapFast in the tray
+Exec="/usr/bin/zapfast" --start-hidden
+Icon=zapfast
+Terminal=false
+X-GNOME-Autostart-enabled=true
