@@ -37,17 +37,80 @@ StyledRect {
         });
     }
     readonly property int columnsPerRow: 4
+    readonly property int maxVisibleRows: 2
     readonly property var quickToggleRows: {
         const rows = [];
         for (let i = 0; i < quickToggles.length; i += columnsPerRow)
             rows.push(quickToggles.slice(i, i + columnsPerRow));
         return rows;
     }
+    property int rowOffset: 0
+    readonly property int maxRowOffset: Math.max(0, quickToggleRows.length - maxVisibleRows)
+    readonly property bool canScrollUp: rowOffset > 0
+    readonly property bool canScrollDown: rowOffset < maxRowOffset
+
+    onMaxRowOffsetChanged: {
+        if (rowOffset > maxRowOffset)
+            rowOffset = maxRowOffset;
+    }
 
     implicitHeight: layout.implicitHeight + Tokens.padding.extraLargeIncreased
 
     radius: Tokens.rounding.large
     color: Colours.tPalette.m3surfaceContainer
+
+    Connections {
+        target: root.screenState
+
+        function onUtilitiesChanged(): void {
+            if (!root.screenState.utilities)
+                root.rowOffset = 0;
+        }
+    }
+
+    WheelHandler {
+        property real accumulatedDelta: 0
+        property double lastEventMs: 0
+        property double lastStepMs: 0
+
+        enabled: root.maxRowOffset > 0
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+        onWheel: event => {
+            const now = Date.now();
+            if (now - lastStepMs < 140) {
+                event.accepted = true;
+                return;
+            }
+
+            if (now - lastEventMs > 250)
+                accumulatedDelta = 0;
+            lastEventMs = now;
+
+            const useAngle = event.angleDelta.y !== 0;
+            const delta = useAngle ? event.angleDelta.y : event.pixelDelta.y;
+            if (delta === 0)
+                return;
+
+            if ((accumulatedDelta > 0 && delta < 0) || (accumulatedDelta < 0 && delta > 0))
+                accumulatedDelta = 0;
+
+            accumulatedDelta += delta;
+
+            const threshold = useAngle ? 60 : 40;
+            if (Math.abs(accumulatedDelta) >= threshold) {
+                if (accumulatedDelta < 0)
+                    root.rowOffset = Math.min(root.maxRowOffset, root.rowOffset + 1);
+                else
+                    root.rowOffset = Math.max(0, root.rowOffset - 1);
+
+                accumulatedDelta = 0;
+                lastStepMs = now;
+            }
+
+            event.accepted = true;
+        }
+    }
 
     ColumnLayout {
         id: layout
@@ -56,25 +119,93 @@ StyledRect {
         anchors.margins: Tokens.padding.large
         spacing: Tokens.spacing.medium
 
-        StyledText {
-            text: Tr.tr("Quick toggles")
-            font: Tokens.font.body.medium
-        }
-
-        ColumnLayout {
+        RowLayout {
             Layout.fillWidth: true
             spacing: Tokens.spacing.small
+            z: 1
 
-            Repeater {
-                model: root.quickToggleRows
+            StyledText {
+                Layout.alignment: Qt.AlignVCenter
+                Layout.fillWidth: true
+                text: Tr.tr("Quick toggles")
+                font: Tokens.font.body.medium
+            }
 
-                QuickToggleRow {
-                    required property var modelData
+            RowLayout {
+                visible: root.maxRowOffset > 0
+                spacing: Tokens.spacing.extraSmall
 
-                    model: modelData
+                ScrollArrowButton {
+                    icon: "keyboard_arrow_up"
+                    disabled: !root.canScrollUp
+                    onClicked: if (root.canScrollUp) root.rowOffset--
+                }
+
+                ScrollArrowButton {
+                    icon: "keyboard_arrow_down"
+                    disabled: !root.canScrollDown
+                    onClicked: if (root.canScrollDown) root.rowOffset++
                 }
             }
         }
+
+        Item {
+            id: viewport
+
+            property Item firstRow: null
+            readonly property int visibleRowCount: Math.min(root.quickToggleRows.length, root.maxVisibleRows)
+            readonly property real rowHeight: firstRow?.implicitHeight ?? 0
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: implicitHeight
+            implicitWidth: rowsColumn.implicitWidth
+            implicitHeight: visibleRowCount > 0 ? rowHeight * visibleRowCount + Tokens.spacing.small * (visibleRowCount - 1) : 0
+            clip: true
+
+            ColumnLayout {
+                id: rowsColumn
+
+                x: 0
+                y: -root.rowOffset * (viewport.rowHeight + Tokens.spacing.small)
+                width: parent.width
+                spacing: Tokens.spacing.small
+
+                Repeater {
+                    id: rowsRepeater
+
+                    model: root.quickToggleRows
+
+                    onItemAdded: (index, item) => {
+                        if (index === 0)
+                            viewport.firstRow = item;
+                    }
+                    onItemRemoved: (index, item) => {
+                        if (item === viewport.firstRow)
+                            viewport.firstRow = null;
+                    }
+
+                    QuickToggleRow {
+                        required property var modelData
+                        required property int index
+
+                        model: modelData
+                        enabled: index >= root.rowOffset && index < root.rowOffset + root.maxVisibleRows
+                    }
+                }
+
+                Behavior on y {
+                    Anim {}
+                }
+            }
+        }
+    }
+
+    component ScrollArrowButton: IconButton {
+        Layout.alignment: Qt.AlignVCenter
+        type: IconButton.Text
+        font: Tokens.font.icon.medium
+        isRound: true
+        inactiveOnColour: Colours.palette.m3primary
     }
 
     component QuickToggleRow: ButtonRow {
