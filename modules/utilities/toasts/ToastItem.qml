@@ -91,7 +91,6 @@ StyledRect {
                 text: root.isSvgIcon ? "info" : root.modelData.icon
                 visible: !root.isSvgIcon
                 color: root.iconColour
-                fill: 1
                 fontStyle: Tokens.font.icon.builders.large.scale(1.2).build()
             }
 

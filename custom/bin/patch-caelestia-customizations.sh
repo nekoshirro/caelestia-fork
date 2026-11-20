@@ -278,7 +278,7 @@ wp_target = """                DelegateChoice {
 hotspot_replacement = """                DelegateChoice {
                     roleValue: "hotspot"
                     delegate: Toggle {
-                        icon: Hotspot.active ? "wifi_tethering" : "wifi_tethering_off"
+                        icon: "wifi_tethering"
                         checked: Hotspot.active
                         disabled: Hotspot.inProgress
                         onClicked: Hotspot.toggle()
@@ -457,6 +457,8 @@ if [ -n "$REPO_SRC" ]; then
     if [ -d "/etc/xdg/quickshell/caelestia" ] && [ -d "$REPO_SRC/assets/icons" ]; then
         mkdir -p /etc/xdg/quickshell/caelestia/assets/icons
         cp -f "$REPO_SRC/assets/icons/"*.svg /etc/xdg/quickshell/caelestia/assets/icons/
+        rm -f /etc/xdg/quickshell/caelestia/assets/icons/dolby-outline.svg \
+              /etc/xdg/quickshell/caelestia/assets/icons/warp-outline.svg
     fi
 fi
 

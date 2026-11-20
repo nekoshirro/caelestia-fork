@@ -223,7 +223,7 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "wifi"
                     delegate: Toggle {
-                        icon: Nmcli.wifiEnabled ? "wifi" : "wifi_off"
+                        icon: "wifi"
                         checked: Nmcli.wifiEnabled
                         onClicked: Nmcli.toggleWifi()
                     }
@@ -231,7 +231,7 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "bluetooth"
                     delegate: Toggle {
-                        icon: (Bluetooth.defaultAdapter?.enabled ?? false) ? "bluetooth" : "bluetooth_disabled"
+                        icon: "bluetooth"
                         checked: Bluetooth.defaultAdapter?.enabled ?? false
                         onClicked: {
                             const adapter = Bluetooth.defaultAdapter;
@@ -251,7 +251,7 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "mic"
                     delegate: Toggle {
-                        icon: Audio.sourceMuted ? "mic_off" : "mic"
+                        icon: "mic"
                         checked: !Audio.sourceMuted
                         onClicked: {
                             if (Audio.source?.ready && Audio.source?.audio) {
@@ -279,8 +279,6 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "settings"
                     delegate: Toggle {
-                        id: settingsToggle
-
                         icon: "settings"
                         inactiveOnColour: Colours.palette.m3onSurfaceVariant
                         isToggle: false
@@ -288,8 +286,6 @@ StyledRect {
                             root.screenState.utilities = false;
                             WindowFactory.create();
                         }
-
-                        Component.onCompleted: settingsToggle.label.fill = Qt.binding(() => settingsToggle.pressed ? 1 : 0)
                     }
                 }
                 DelegateChoice {
@@ -303,7 +299,7 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "hotspot"
                     delegate: Toggle {
-                        icon: Hotspot.active ? "wifi_tethering" : "wifi_tethering_off"
+                        icon: "wifi_tethering"
                         checked: Hotspot.active
                         disabled: Hotspot.inProgress
                         onClicked: Hotspot.toggle()
@@ -312,7 +308,7 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "dnd"
                     delegate: Toggle {
-                        icon: PersistentState.doNotDisturb ? "do_not_disturb_on" : "do_not_disturb_off"
+                        icon: "notifications_off"
                         checked: PersistentState.doNotDisturb
                         onClicked: PersistentState.doNotDisturb = !PersistentState.doNotDisturb
                     }
@@ -320,7 +316,7 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "location"
                     delegate: Toggle {
-                        icon: Location.active ? "location_on" : "location_off"
+                        icon: "location_on"
                         checked: Location.active
                         disabled: Location.inProgress
                         onClicked: Location.toggle()
@@ -329,8 +325,7 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "dolby"
                     delegate: SvgToggle {
-                        activeIcon: "assets/icons/dolby.svg"
-                        inactiveIcon: "assets/icons/dolby-outline.svg"
+                        iconSource: "assets/icons/dolby.svg"
                         checked: Dolby.active
                         disabled: Dolby.inProgress
                         onClicked: Dolby.toggle()
@@ -339,7 +334,7 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "airplane"
                     delegate: Toggle {
-                        icon: Airplane.active ? "airplanemode_active" : "airplanemode_inactive"
+                        icon: "airplanemode_active"
                         checked: Airplane.active
                         disabled: Airplane.inProgress
                         onClicked: Airplane.toggle()
@@ -348,8 +343,7 @@ StyledRect {
                 DelegateChoice {
                     roleValue: "warp"
                     delegate: SvgToggle {
-                        activeIcon: "assets/icons/warp.svg"
-                        inactiveIcon: "assets/icons/warp-outline.svg"
+                        iconSource: "assets/icons/warp.svg"
                         checked: Warp.connected
                         disabled: Warp.inProgress
                         onClicked: Warp.toggle()
@@ -371,22 +365,17 @@ StyledRect {
     }
 
     component Toggle: IconButton {
-        activeColour: Colours.palette.m3primary
-        activeOnColour: Colours.palette.m3onPrimary
         inactiveColour: Colours.layer(Colours.palette.m3surfaceContainerHighest, 2)
-        inactiveOnColour: Colours.palette.m3onSurfaceVariant
         fillWidth: true
         isToggle: true
         isRound: true
         shapeMorph: true
-        radiusMorph: true
     }
 
     component SvgToggle: Toggle {
         id: svgToggle
 
-        required property string activeIcon
-        required property string inactiveIcon
+        required property string iconSource
 
         icon: "info"
 
@@ -396,7 +385,7 @@ StyledRect {
             anchors.centerIn: parent
             width: svgToggle.label.implicitHeight
             height: width
-            source: Quickshell.shellPath(svgToggle.internalChecked ? svgToggle.activeIcon : svgToggle.inactiveIcon)
+            source: Quickshell.shellPath(svgToggle.iconSource)
             sourceSize: Qt.size(Math.max(1, Math.round(width * 2)), Math.max(1, Math.round(height * 2)))
             fillMode: Image.PreserveAspectFit
             smooth: true

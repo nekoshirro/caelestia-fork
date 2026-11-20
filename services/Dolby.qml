@@ -111,9 +111,9 @@ Singleton {
             root.inProgress = false;
             if (exitCode === 0) {
                 root.active = true;
-                Toaster.toast(Tr.tr("Dolby Atmos enabled"), "", "assets/icons/dolby.svg");
+                Toaster.toast(Tr.tr("Dolby Atmos enabled"), Tr.tr("Spatial audio enhancement active"), "assets/icons/dolby.svg");
             } else {
-                Toaster.toast(Tr.tr("Dolby Atmos error"), Tr.tr("Failed to enable Dolby Atmos"), "assets/icons/dolby-outline.svg", Toast.Error);
+                Toaster.toast(Tr.tr("Dolby Atmos error"), Tr.tr("Failed to enable Dolby Atmos"), "assets/icons/dolby.svg", Toast.Error);
             }
             root.checkActive();
         }
@@ -150,9 +150,9 @@ Singleton {
             root.inProgress = false;
             if (exitCode === 0) {
                 root.active = false;
-                Toaster.toast(Tr.tr("Dolby Atmos disabled"), "", "assets/icons/dolby-outline.svg");
+                Toaster.toast(Tr.tr("Dolby Atmos disabled"), Tr.tr("Spatial audio enhancement turned off"), "assets/icons/dolby.svg");
             } else {
-                Toaster.toast(Tr.tr("Dolby Atmos error"), Tr.tr("Failed to disable Dolby Atmos"), "assets/icons/dolby-outline.svg", Toast.Warning);
+                Toaster.toast(Tr.tr("Dolby Atmos error"), Tr.tr("Failed to disable Dolby Atmos"), "assets/icons/dolby.svg", Toast.Warning);
             }
             root.checkActive();
         }
