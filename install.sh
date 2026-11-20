@@ -713,6 +713,11 @@ ok "Font cache refreshed."
 # ------------------------------------------------------------------------------
 # 12. Build & Install Caelestia Shell from Source
 # ------------------------------------------------------------------------------
+if ldd /usr/lib/libcava.so.1 2>/dev/null | grep -q 'not found'; then
+    log "Detected broken libcava shared library link; rebuilding libcava..."
+    "$AUR_HELPER" -S --rebuild --noconfirm libcava
+fi
+
 log "Building and installing Caelestia Shell from fork source..."
 cd "$SCRIPT_DIR"
 

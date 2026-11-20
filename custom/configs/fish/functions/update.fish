@@ -15,6 +15,9 @@ function update --description 'System & AUR update with 16GB anti-OOM swap and f
 
     echo -e "\n=== [2/4] Starting system update ==="
     sudo pacman -Syu --noconfirm; and paru -Sua --noconfirm $argv
+    if ldd /usr/lib/libcava.so.1 2>/dev/null | grep -q 'not found'
+        paru -S --rebuild --noconfirm libcava
+    end
 
     echo -e "\n=== [3/4] Deactivating temporary swap ==="
     sudo swapoff /swapfile_temp 2>/dev/null
