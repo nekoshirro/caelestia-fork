@@ -693,6 +693,10 @@ ok "User configurations and dotfiles deployed."
 # 10. Wallpapers & Livewall Initialization
 # ------------------------------------------------------------------------------
 log "Deploying wallpapers..."
+if command -v git-lfs >/dev/null 2>&1 && [ -d "$SCRIPT_DIR/.git" ]; then
+    log "Pulling Git LFS animated wallpapers..."
+    (cd "$SCRIPT_DIR" && git lfs install --local >/dev/null 2>&1 && git lfs pull --include="wallpapers/Animated/*") || warn "Git LFS pull failed; animated wallpapers may remain LFS pointers."
+fi
 mkdir -p "$HOME/Pictures/Wallpapers/Animated" "$HOME/Pictures/Wallpapers/Static"
 if [ -d "$SCRIPT_DIR/wallpapers/Animated" ]; then
     cp -rn "$SCRIPT_DIR/wallpapers/Animated/"* "$HOME/Pictures/Wallpapers/Animated/" 2>/dev/null || true
@@ -807,5 +811,5 @@ echo -e " • ${BOLD}Third-Party Apps${RESET}: Antigravity, ZapFast, Brave, Chro
 echo -e " • ${BOLD}Performance & Anti-OOM${RESET}: Swappiness 100, power-profiles-daemon, full CPU thread build flags"
 echo -e " • ${BOLD}Fonts${RESET}: Google Sans Flex, MS Fonts, JetBrains Mono, Cascadia Code Nerd"
 echo -e " • ${BOLD}Filee${RESET}: Background converter service & radial menu shortcut ready"
-echo -e " • ${BOLD}Wallpapers${RESET}: 11 animated video wallpapers + 4K Static wallpaper (rezen.png) deployed\n"
+echo -e " • ${BOLD}Wallpapers${RESET}: 15 animated video wallpapers (10-bit HEVC 165fps via Git LFS) + 4K Static wallpaper (rezen.png) deployed\n"
 echo -e "Tip: You can change live wallpapers anytime with ${CYAN}SUPER + SHIFT + W${RESET} or via Caelestia launcher!\n"
