@@ -307,9 +307,10 @@ DNS=1.1.1.1#cloudflare-dns.com 8.8.8.8#dns.google 2606:4700:4700::1111#cloudflar
 FallbackDNS=1.0.0.1 8.8.4.4
 DNSOverTLS=opportunistic
 EOF
-sudo systemctl daemon-reload 2>/dev/null || true
-sudo systemctl reload systemd-resolved 2>/dev/null || true
-ok "Configured upstream DNS fallback in systemd-resolved."
+sudo systemctl enable --now systemd-resolved.service 2>/dev/null || true
+sudo systemctl restart systemd-resolved.service 2>/dev/null || true
+sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+ok "Enabled systemd-resolved (stub mode) with upstream DNS fallback."
 
 # Prefer IPv4 over IPv6 in glibc resolver (prevents native apps/CLI from hanging on unrouted or dropped IPv6 under VPN)
 if [ -f /etc/gai.conf ]; then
