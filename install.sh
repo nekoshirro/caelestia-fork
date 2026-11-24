@@ -706,10 +706,10 @@ if [ -d "$SCRIPT_DIR/wallpapers/Static" ]; then
     cp -rn "$SCRIPT_DIR/wallpapers/Static/"* "$HOME/Pictures/Wallpapers/Static/" 2>/dev/null || true
 fi
 
-# Seed initial default wallpaper (rezen.png) if state not set
+# Seed initial default wallpaper (1-Vladilena.Milize.mp4) if state not set
 mkdir -p "$HOME/.local/state/caelestia/wallpaper"
-if [ ! -f "$HOME/.local/state/caelestia/wallpaper/path.txt" ] && [ -f "$HOME/Pictures/Wallpapers/Static/rezen.png" ]; then
-    echo "$HOME/Pictures/Wallpapers/Static/rezen.png" > "$HOME/.local/state/caelestia/wallpaper/path.txt"
+if [ ! -f "$HOME/.local/state/caelestia/wallpaper/path.txt" ] && [ -f "$HOME/Pictures/Wallpapers/Animated/1-Vladilena.Milize.mp4" ]; then
+    echo "$HOME/Pictures/Wallpapers/Animated/1-Vladilena.Milize.mp4" > "$HOME/.local/state/caelestia/wallpaper/path.txt"
 fi
 
 log "Pregenerating live wallpaper thumbnails..."
