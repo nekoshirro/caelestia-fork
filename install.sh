@@ -321,6 +321,31 @@ elif [ -f /usr/share/doc/glibc/gai.conf ]; then
 fi
 ok "Configured IPv4 precedence in /etc/gai.conf."
 
+# Memory & Anti-Freeze Protection (Full-RAM zram, disable heavy coredumps, systemd-oomd)
+log "Configuring zram, coredump limits, and systemd-oomd anti-freeze protections..."
+cat <<'EOF' | sudo tee /etc/systemd/zram-generator.conf >/dev/null
+[zram0]
+zram-size = ram
+compression-algorithm = zstd
+EOF
+sudo mkdir -p /etc/systemd/coredump.conf.d
+cat <<'EOF' | sudo tee /etc/systemd/coredump.conf.d/disable.conf >/dev/null
+[Coredump]
+Storage=none
+ProcessSizeMax=0
+EOF
+sudo mkdir -p /etc/systemd/system/user-.slice.d
+cat <<'EOF' | sudo tee /etc/systemd/system/user-.slice.d/50-oomd.conf >/dev/null
+[Slice]
+ManagedOOMSwap=kill
+ManagedOOMMemoryPressure=kill
+ManagedOOMMemoryPressureLimit=80%
+EOF
+sudo systemctl daemon-reload 2>/dev/null || true
+sudo systemctl restart systemd-zram-setup@zram0.service 2>/dev/null || true
+sudo systemctl enable --now systemd-oomd.service 2>/dev/null || true
+ok "Configured full-RAM zram, disabled coredump storage, and enabled systemd-oomd."
+
 # Sudo NOPASSWD configuration
 TARGET_USER="${SUDO_USER:-$USER}"
 log "Configuring passwordless sudo (NOPASSWD) for $TARGET_USER..."
