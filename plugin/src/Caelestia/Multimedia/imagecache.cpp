@@ -6,6 +6,7 @@
 #include <qstandardpaths.h>
 
 #include <algorithm>
+#include <cmath>
 
 #include "imagecacheworker.hpp"
 
@@ -16,7 +17,7 @@ using Qt::StringLiterals::operator""_s;
 namespace {
 
 constexpr int k_bucket = 256;
-constexpr QStringView k_version = u"1";
+constexpr QStringView k_version = u"2";
 
 QString cacheDir() {
     return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + u"/caelestia/multimedia/image"_s;
@@ -48,7 +49,22 @@ ImageCache::~ImageCache() {
 }
 
 QSize ImageCache::bucketFor(const QSize& devicePixels) {
-    return { roundUp(devicePixels.width()), roundUp(devicePixels.height()) };
+    const int w = devicePixels.width();
+    const int h = devicePixels.height();
+    if (w <= 0 || h <= 0)
+        return { roundUp(w), roundUp(h) };
+
+    if (w >= h) {
+        const int bw = roundUp(w);
+        const int bh = std::max(
+            1, static_cast<int>(std::lround(static_cast<double>(h) * static_cast<double>(bw) / static_cast<double>(w))));
+        return { bw, bh };
+    }
+
+    const int bh = roundUp(h);
+    const int bw = std::max(
+        1, static_cast<int>(std::lround(static_cast<double>(w) * static_cast<double>(bh) / static_cast<double>(h))));
+    return { bw, bh };
 }
 
 QString ImageCache::keyFor(const QString& path, const QSize& bucket, Qt::AspectRatioMode mode) {
