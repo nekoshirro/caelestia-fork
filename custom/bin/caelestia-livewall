@@ -167,7 +167,7 @@ def set_live_wallpaper(video_path: Path, quiet: bool = False, is_restore: bool =
     return True
 
 
-def stop_live_wallpaper(quiet: bool = False):
+def stop_live_wallpaper(quiet: bool = False, restore_static: bool = True):
     ensure_dirs()
     # 1. Kill mpvpaper
     subprocess.run(["killall", "-9", "mpvpaper"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -176,26 +176,27 @@ def stop_live_wallpaper(quiet: bool = False):
     set_shell_wallpaper_enabled(True)
 
     # 3. Restore static wallpaper
-    restored = False
-    if LAST_STATIC_FILE.exists():
-        try:
-            static_wall = LAST_STATIC_FILE.read_text().strip()
-            if static_wall and Path(static_wall).is_file():
-                subprocess.run(
-                    ["caelestia", "wallpaper", "-f", static_wall, *get_smart_args()],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                )
-                restored = True
-        except Exception:
-            pass
+    if restore_static:
+        restored = False
+        if LAST_STATIC_FILE.exists():
+            try:
+                static_wall = LAST_STATIC_FILE.read_text().strip()
+                if static_wall and Path(static_wall).is_file():
+                    subprocess.run(
+                        ["caelestia", "wallpaper", "-f", static_wall, *get_smart_args()],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                    )
+                    restored = True
+            except Exception:
+                pass
 
-    if not restored:
-        for ext in (".jpg", ".jpeg", ".png", ".webp"):
-            candidates = list(STATIC_WALL_DIR.glob(f"*{ext}"))
-            if candidates:
-                subprocess.run(["caelestia", "wallpaper", "-f", str(candidates[0]), *get_smart_args()], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                break
+        if not restored:
+            for ext in (".jpg", ".jpeg", ".png", ".webp"):
+                candidates = list(STATIC_WALL_DIR.glob(f"*{ext}"))
+                if candidates:
+                    subprocess.run(["caelestia", "wallpaper", "-f", str(candidates[0]), *get_smart_args()], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    break
 
     if CURRENT_FILE.exists():
         CURRENT_FILE.unlink(missing_ok=True)
@@ -313,7 +314,7 @@ def status():
 
 def main():
     if len(sys.argv) < 2:
-        print("Usage: caelestia-livewall [set <file>|stop|restore|random|menu|pregenerate|status|optimize [dir]]")
+        print("Usage: caelestia-livewall [set <file>|stop [--no-restore]|restore|random|menu|pregenerate|status|optimize [dir]]")
         sys.exit(1)
 
     cmd = sys.argv[1].lower()
@@ -321,7 +322,8 @@ def main():
         target = Path(sys.argv[2])
         set_live_wallpaper(target)
     elif cmd == "stop":
-        stop_live_wallpaper()
+        restore_static = "--no-restore" not in sys.argv[2:]
+        stop_live_wallpaper(restore_static=restore_static)
     elif cmd == "restore":
         restore_live_wallpaper()
     elif cmd == "random":

@@ -228,6 +228,13 @@ if [ -d "$SCRIPT_DIR/custom/configs/sysctl.d" ]; then
     ok "Deployed /etc/sysctl.d/*.conf."
 fi
 
+# Modprobe Configurations (NVIDIA DRM KMS & hybrid options)
+if [ -d "$SCRIPT_DIR/custom/configs/modprobe.d" ]; then
+    sudo mkdir -p /etc/modprobe.d
+    sudo cp -f "$SCRIPT_DIR/custom/configs/modprobe.d/"*.conf /etc/modprobe.d/
+    ok "Deployed /etc/modprobe.d/*.conf."
+fi
+
 # Environment Variables (VA-API Radeon, Firefox Sandbox, Filee Gestures)
 if [ -f "$SCRIPT_DIR/custom/configs/environment/environment" ]; then
     sudo cp -f "$SCRIPT_DIR/custom/configs/environment/environment" /etc/environment
