@@ -1,6 +1,6 @@
 hl.on("hyprland.start", function()
     hl.exec_cmd("caelestia shell idleInhibitor enable")
-    hl.exec_cmd("sleep 2 && env -u MDM_WAYLAND /usr/bin/misterdownloadmanager /startup")
+    hl.exec_cmd("systemctl --user start misterdownloadmanager.service")
     hl.exec_cmd("caelestia-livewall restore")
     hl.exec_cmd("systemctl --user start filee.service")
 end)
@@ -10,6 +10,18 @@ hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("caelestia-livewall menu"))
 hl.window_rule({
     workspace = "special:communication",
     match = { class = "zapfast" },
+})
+
+-- Mister Download Manager: float & center all download popups/dialogs, keep main window tiled
+hl.window_rule({
+    match  = { class = "^(misterdownloadmanager)$" },
+    float  = true,
+    center = true,
+})
+
+hl.window_rule({
+    match = { class = "^(misterdownloadmanager)$", title = "^Mister Download Manager.*" },
+    float = false,
 })
 
 -- Filee Donut (radial menu at cursor)

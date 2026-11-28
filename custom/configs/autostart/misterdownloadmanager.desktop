@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Mister Download Manager
-Comment=The ultimate open-source download manager
-Exec=env -u MDM_WAYLAND /usr/bin/misterdownloadmanager /startup
-Icon=misterdownloadmanager
-Terminal=false
-X-GNOME-Autostart-enabled=true

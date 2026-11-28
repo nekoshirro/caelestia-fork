@@ -1,0 +1,14 @@
+[Unit]
+Description=Mister Download Manager Background Service
+After=graphical-session.target
+
+[Service]
+Type=simple
+UnsetEnvironment=MDM_WAYLAND
+ExecStart=/usr/bin/misterdownloadmanager /startup
+Restart=always
+RestartSec=2
+ManagedOOMPreference=omit
+
+[Install]
+WantedBy=default.target

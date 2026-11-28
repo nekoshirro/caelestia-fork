@@ -611,8 +611,8 @@ if [ -d "$SCRIPT_DIR/custom/configs/autostart" ]; then
     ok "Autostart applications configured."
 fi
 
-# Ensure ProtonVPN does not autostart or auto-connect (WARP daemon stays active for instant quick toggle)
-rm -f "$HOME/.config/autostart/protonvpn-app.desktop" 2>/dev/null || true
+# Ensure ProtonVPN and Mister Download Manager do not use XDG autostart (MDM uses systemd user service)
+rm -f "$HOME/.config/autostart/protonvpn-app.desktop" "$HOME/.config/autostart/misterdownloadmanager.desktop" 2>/dev/null || true
 if [ -f "$HOME/.local/share/misterdownloadmanager/downloads.json" ]; then
     python3 -c "
 import json
@@ -621,7 +621,9 @@ try:
     with open(p, 'r') as f:
         d = json.load(f)
     if 'settings' in d:
-        d['settings']['close_to_tray'] = False
+        d['settings']['close_to_tray'] = True
+        d['settings']['minimize_to_tray'] = True
+        d['settings']['launch_on_startup'] = False
     with open(p, 'w') as f:
         json.dump(d, f, indent=2)
 except Exception:
@@ -707,6 +709,9 @@ if [ -f "$SCRIPT_DIR/custom/configs/systemd/caelestia-theme-auto.service" ]; the
 fi
 if [ -f "$SCRIPT_DIR/custom/configs/systemd/caelestia-theme-auto.timer" ]; then
     cp -f "$SCRIPT_DIR/custom/configs/systemd/caelestia-theme-auto.timer" "$HOME/.config/systemd/user/"
+fi
+if [ -f "$SCRIPT_DIR/custom/configs/systemd/user/misterdownloadmanager.service" ]; then
+    cp -f "$SCRIPT_DIR/custom/configs/systemd/user/misterdownloadmanager.service" "$HOME/.config/systemd/user/"
 fi
 if [ -f "$SCRIPT_DIR/custom/configs/systemd/gnome-keyring-daemon.service.d/override.conf" ]; then
     cp -f "$SCRIPT_DIR/custom/configs/systemd/gnome-keyring-daemon.service.d/override.conf" \
@@ -810,6 +815,7 @@ ok "All system compatibility patches applied."
 log "Enabling user systemd services..."
 systemctl --user daemon-reload || true
 systemctl --user enable filee.service || true
+systemctl --user enable misterdownloadmanager.service || true
 systemctl --user enable wipe-clipboard.service || true
 systemctl --user enable --now caelestia-theme-auto.timer || true
 systemctl --user enable 9router.service 2>/dev/null || true
