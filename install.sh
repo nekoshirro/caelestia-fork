@@ -726,10 +726,10 @@ if [ -d "$SCRIPT_DIR/wallpapers/Static" ]; then
     cp -rn "$SCRIPT_DIR/wallpapers/Static/"* "$HOME/Pictures/Wallpapers/Static/" 2>/dev/null || true
 fi
 
-# Seed initial default wallpaper (1-Vladilena.Milize.mp4) if state not set
+# Seed initial default wallpaper (Anime-Summer-Girl-1080p.png) if state not set
 mkdir -p "$HOME/.local/state/caelestia/wallpaper"
-if [ ! -f "$HOME/.local/state/caelestia/wallpaper/path.txt" ] && [ -f "$HOME/Pictures/Wallpapers/Animated/1-Vladilena.Milize.mp4" ]; then
-    echo "$HOME/Pictures/Wallpapers/Animated/1-Vladilena.Milize.mp4" > "$HOME/.local/state/caelestia/wallpaper/path.txt"
+if [ ! -f "$HOME/.local/state/caelestia/wallpaper/path.txt" ] && [ -f "$HOME/Pictures/Wallpapers/Static/Anime-Summer-Girl-1080p.png" ]; then
+    echo "$HOME/Pictures/Wallpapers/Static/Anime-Summer-Girl-1080p.png" > "$HOME/.local/state/caelestia/wallpaper/path.txt"
 fi
 
 log "Pregenerating live wallpaper thumbnails..."
@@ -833,5 +833,5 @@ echo -e " • ${BOLD}Third-Party Apps${RESET}: Antigravity, ZapFast, Brave, Chro
 echo -e " • ${BOLD}Performance & Anti-OOM${RESET}: Swappiness 100, power-profiles-daemon, full CPU thread build flags"
 echo -e " • ${BOLD}Fonts${RESET}: Google Sans Flex, MS Fonts, JetBrains Mono, Cascadia Code Nerd"
 echo -e " • ${BOLD}Filee${RESET}: Background converter service & radial menu shortcut ready"
-echo -e " • ${BOLD}Wallpapers${RESET}: 15 animated video wallpapers (10-bit HEVC 165fps via Git LFS) + 4K Static wallpaper (rezen.png) deployed\n"
+echo -e " • ${BOLD}Wallpapers${RESET}: 20 animated video wallpapers (10-bit HEVC 165fps via Git LFS) + static wallpapers (default: Anime-Summer-Girl-1080p.png) deployed\n"
 echo -e "Tip: You can change live wallpapers anytime with ${CYAN}SUPER + SHIFT + W${RESET} or via Caelestia launcher!\n"
