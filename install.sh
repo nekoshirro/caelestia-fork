@@ -235,6 +235,14 @@ if [ -d "$SCRIPT_DIR/custom/configs/modprobe.d" ]; then
     ok "Deployed /etc/modprobe.d/*.conf."
 fi
 
+# Tmpfiles.d Configurations (AMD ABM Level 2 backlight power savings)
+if [ -d "$SCRIPT_DIR/custom/configs/tmpfiles.d" ]; then
+    sudo mkdir -p /etc/tmpfiles.d
+    sudo cp -f "$SCRIPT_DIR/custom/configs/tmpfiles.d/"*.conf /etc/tmpfiles.d/
+    sudo systemd-tmpfiles --create 2>/dev/null || true
+    ok "Deployed /etc/tmpfiles.d/*.conf."
+fi
+
 # Environment Variables (VA-API Radeon, Firefox Sandbox, Filee Gestures)
 if [ -f "$SCRIPT_DIR/custom/configs/environment/environment" ]; then
     sudo cp -f "$SCRIPT_DIR/custom/configs/environment/environment" /etc/environment
@@ -584,6 +592,19 @@ if [ -d "$SCRIPT_DIR/custom/configs/easyeffects" ]; then
     rm -f "$HOME/.local/share/easyeffects/autoload/input/"*.json \
           "$HOME/.local/share/easyeffects/autoload/output/"*.json 2>/dev/null || true
     ok "EasyEffects presets deployed (tray/background mode, bypassed by default)."
+fi
+
+# PipeWire native Nahimic speaker DSP (17AA38D3 FIR + EQ + LSP True-Peak Limiter)
+if [ -d "$SCRIPT_DIR/custom/configs/pipewire" ]; then
+    mkdir -p "$HOME/.config/pipewire/nahimic" "$HOME/.config/pipewire/pipewire.conf.d"
+    if [ -f "$SCRIPT_DIR/custom/configs/pipewire/nahimic/17AA38D3_InternalSpeakers.wav" ]; then
+        cp -f "$SCRIPT_DIR/custom/configs/pipewire/nahimic/17AA38D3_InternalSpeakers.wav" "$HOME/.config/pipewire/nahimic/"
+    fi
+    if [ -f "$SCRIPT_DIR/custom/configs/pipewire/pipewire.conf.d/10-nahimic-speakers.conf" ]; then
+        sed "s|/home/hafidz|$HOME|g" "$SCRIPT_DIR/custom/configs/pipewire/pipewire.conf.d/10-nahimic-speakers.conf" \
+            > "$HOME/.config/pipewire/pipewire.conf.d/10-nahimic-speakers.conf"
+    fi
+    ok "PipeWire Nahimic speaker DSP deployed."
 fi
 
 # Custom desktop entries, renamed applications, and hidden system tools

@@ -71,15 +71,41 @@ Singleton {
     Process {
         id: onProc
 
-        // Soft-mute during DSP transition + cap full volume at 85% to prevent speaker pop/clipping
+        // Soft-mute, bypass Nahimic virtual sink during EasyEffects, and cap full volume at 85%
         command: ["sh", "-c", `
             if ! pgrep -x easyeffects >/dev/null 2>&1; then
-                nohup easyeffects --service-mode --hide-window >/dev/null 2>&1 &
-                for i in $(seq 1 30); do
-                    easyeffects -b 3 >/dev/null 2>&1 && break
+                setsid -f easyeffects --service-mode --hide-window </dev/null >/dev/null 2>&1
+                for i in $(seq 1 50); do
+                    pw-dump 2>/dev/null | grep -q '"easyeffects_sink"' && break
                     sleep 0.1
                 done
+                sleep 0.5
             fi
+            ids=$(python3 -c '
+import json, subprocess
+objs = json.loads(subprocess.check_output(["pw-dump"]))
+def_name = ""
+for o in objs:
+    if o.get("type") == "PipeWire:Interface:Metadata":
+        for m in o.get("metadata", []):
+            if m.get("key") == "default.audio.sink":
+                v = m.get("value", {})
+                def_name = v.get("name", "") if isinstance(v, dict) else ""
+alsa_id = nahimic_id = def_id = ""
+for o in objs:
+    props = o.get("info", {}).get("props", {})
+    n = props.get("node.name", "")
+    if n == "alsa_output.pci-0000_05_00.6.analog-stereo":
+        alsa_id = str(o["id"])
+    elif n == "nahimic_speakers_sink":
+        nahimic_id = str(o["id"])
+    if n and n == def_name:
+        def_id = str(o["id"])
+print(def_name, def_id, nahimic_id, alsa_id)
+' 2>/dev/null || true)
+            set -- $ids
+            def_name="$1"; def_id="$2"; nahimic_id="$3"; alsa_id="$4"
+
             sink_info=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null || true)
             vol=$(printf '%s' "$sink_info" | awk '{print $2}')
             muted=0
@@ -88,11 +114,36 @@ Singleton {
             if [ -n "$vol" ] && awk -v v="$vol" -v m="${root.maxSafeVolume}" 'BEGIN {exit !(v > m)}'; then
                 target="${root.maxSafeVolume}"
             fi
+
+            if [ "$def_name" = "nahimic_speakers_sink" ] && [ -n "$alsa_id" ] && [ -n "$nahimic_id" ]; then
+                wpctl set-mute "$nahimic_id" 1 2>/dev/null || true
+                wpctl set-mute "$alsa_id" 1 2>/dev/null || true
+                wpctl set-default "$alsa_id" 2>/dev/null || true
+                if [ -n "$target" ]; then
+                    s1=$(awk -v t="$target" 'BEGIN {printf "%.2f", t * 0.35}')
+                    s2=$(awk -v t="$target" 'BEGIN {printf "%.2f", t * 0.70}')
+                    wpctl set-volume "$alsa_id" "$s1" 2>/dev/null || true
+                fi
+                timeout 3 easyeffects -l "${root.presetName}" >/dev/null 2>&1 || true
+                timeout 3 easyeffects -b 2 >/dev/null 2>&1
+                rc=$?
+                sleep 0.15
+                wpctl set-mute "$nahimic_id" 0 2>/dev/null || true
+                if [ "$muted" -eq 0 ] && [ -n "$target" ]; then
+                    wpctl set-mute "$alsa_id" 0 2>/dev/null || true
+                    sleep 0.04
+                    wpctl set-volume "$alsa_id" "$s2" 2>/dev/null || true
+                    sleep 0.04
+                    wpctl set-volume "$alsa_id" "$target" 2>/dev/null || true
+                fi
+                exit $rc
+            fi
+
             if [ "$muted" -eq 0 ] && [ -n "$vol" ]; then
                 wpctl set-mute @DEFAULT_AUDIO_SINK@ 1 2>/dev/null || true
             fi
-            easyeffects -l "${root.presetName}" >/dev/null 2>&1
-            easyeffects -b 2 >/dev/null 2>&1
+            timeout 3 easyeffects -l "${root.presetName}" >/dev/null 2>&1 || true
+            timeout 3 easyeffects -b 2 >/dev/null 2>&1
             rc=$?
             sleep 0.12
             if [ "$muted" -eq 0 ] && [ -n "$target" ]; then
@@ -122,8 +173,33 @@ Singleton {
     Process {
         id: offProc
 
-        // Soft-mute and smooth ramp when bypassing DSP to avoid speaker pop
+        // Soft-mute, restore ALSA 1.00, and return default sink to Nahimic smoothly
         command: ["sh", "-c", `
+            ids=$(python3 -c '
+import json, subprocess
+objs = json.loads(subprocess.check_output(["pw-dump"]))
+def_name = ""
+for o in objs:
+    if o.get("type") == "PipeWire:Interface:Metadata":
+        for m in o.get("metadata", []):
+            if m.get("key") == "default.audio.sink":
+                v = m.get("value", {})
+                def_name = v.get("name", "") if isinstance(v, dict) else ""
+alsa_id = nahimic_id = def_id = ""
+for o in objs:
+    props = o.get("info", {}).get("props", {})
+    n = props.get("node.name", "")
+    if n == "alsa_output.pci-0000_05_00.6.analog-stereo":
+        alsa_id = str(o["id"])
+    elif n == "nahimic_speakers_sink":
+        nahimic_id = str(o["id"])
+    if n and n == def_name:
+        def_id = str(o["id"])
+print(def_name, def_id, nahimic_id, alsa_id)
+' 2>/dev/null || true)
+            set -- $ids
+            def_name="$1"; def_id="$2"; nahimic_id="$3"; alsa_id="$4"
+
             sink_info=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null || true)
             vol=$(printf '%s' "$sink_info" | awk '{print $2}')
             muted=0
@@ -131,9 +207,30 @@ Singleton {
             if [ "$muted" -eq 0 ] && [ -n "$vol" ]; then
                 wpctl set-mute @DEFAULT_AUDIO_SINK@ 1 2>/dev/null || true
             fi
-            easyeffects -b 1 >/dev/null 2>&1
+            timeout 3 easyeffects -b 1 >/dev/null 2>&1
             rc=$?
-            sleep 0.10
+            sleep 0.12
+
+            if [ "$def_name" = "alsa_output.pci-0000_05_00.6.analog-stereo" ] && [ -n "$nahimic_id" ] && [ -n "$alsa_id" ]; then
+                wpctl set-mute "$nahimic_id" 1 2>/dev/null || true
+                if [ -n "$vol" ]; then
+                    s1=$(awk -v t="$vol" 'BEGIN {printf "%.2f", t * 0.40}')
+                    s2=$(awk -v t="$vol" 'BEGIN {printf "%.2f", t * 0.75}')
+                    wpctl set-volume "$nahimic_id" "$s1" 2>/dev/null || true
+                fi
+                wpctl set-default "$nahimic_id" 2>/dev/null || true
+                wpctl set-volume "$alsa_id" 1.00 2>/dev/null || true
+                wpctl set-mute "$alsa_id" 0 2>/dev/null || true
+                if [ "$muted" -eq 0 ] && [ -n "$vol" ]; then
+                    wpctl set-mute "$nahimic_id" 0 2>/dev/null || true
+                    sleep 0.04
+                    wpctl set-volume "$nahimic_id" "$s2" 2>/dev/null || true
+                    sleep 0.04
+                    wpctl set-volume "$nahimic_id" "$vol" 2>/dev/null || true
+                fi
+                exit $rc
+            fi
+
             if [ "$muted" -eq 0 ] && [ -n "$vol" ]; then
                 s1=$(awk -v t="$vol" 'BEGIN {printf "%.2f", t * 0.40}')
                 s2=$(awk -v t="$vol" 'BEGIN {printf "%.2f", t * 0.75}')
