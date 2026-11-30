@@ -235,14 +235,6 @@ if [ -d "$SCRIPT_DIR/custom/configs/modprobe.d" ]; then
     ok "Deployed /etc/modprobe.d/*.conf."
 fi
 
-# Tmpfiles.d Configurations (AMD ABM Level 2 backlight power savings)
-if [ -d "$SCRIPT_DIR/custom/configs/tmpfiles.d" ]; then
-    sudo mkdir -p /etc/tmpfiles.d
-    sudo cp -f "$SCRIPT_DIR/custom/configs/tmpfiles.d/"*.conf /etc/tmpfiles.d/
-    sudo systemd-tmpfiles --create 2>/dev/null || true
-    ok "Deployed /etc/tmpfiles.d/*.conf."
-fi
-
 # Environment Variables (VA-API Radeon, Firefox Sandbox, Filee Gestures)
 if [ -f "$SCRIPT_DIR/custom/configs/environment/environment" ]; then
     sudo cp -f "$SCRIPT_DIR/custom/configs/environment/environment" /etc/environment
