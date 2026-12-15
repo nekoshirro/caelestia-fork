@@ -47,7 +47,9 @@ Variants {
                 anchors.fill: parent
                 active: Config.background.wallpaperEnabled || Wallpapers.showPreview
 
-                sourceComponent: Wallpaper {}
+                sourceComponent: Wallpaper {
+                    screen: win.screen
+                }
             }
 
             Visualiser {

@@ -59,19 +59,59 @@ if [ -f "$FAILLOCK_CONF" ]; then
     fi
 fi
 
-# 6. Caelestia theme.py - Prevent spawning background daemon browsers on scheme set
+# 6. Caelestia theme.py - Sync GTK light/dark theme + prevent zombie browser daemons
 THEME_PY="/usr/lib/python3.14/site-packages/caelestia/utils/theme.py"
 if [ -f "$THEME_PY" ]; then
-    if grep -q "refresh-platform-policy" "$THEME_PY" && ! grep -q "proc_map" "$THEME_PY"; then
-        python3 -c '
-with open("/usr/lib/python3.14/site-packages/caelestia/utils/theme.py", "r") as f:
-    text = f.read()
-target = """        subprocess.run(
+    python3 -c '
+from pathlib import Path
+p = Path("/usr/lib/python3.14/site-packages/caelestia/utils/theme.py")
+text = p.read_text()
+
+# 6a. Ensure apply_gtk toggles adw-gtk3 / adw-gtk3-dark and updates gtk-{3,4}.0/settings.ini
+old_gtk = """    subprocess.run(["dconf", "write", "/org/gnome/desktop/interface/gtk-theme", "\x27adw-gtk3-dark\x27"])
+    subprocess.run(["dconf", "write", "/org/gnome/desktop/interface/color-scheme", f"\x27prefer-{mode}\x27"])"""
+new_gtk = """    gtk_theme_name = "adw-gtk3-dark" if mode == "dark" else "adw-gtk3"
+    prefer_dark = "1" if mode == "dark" else "0"
+    subprocess.run(["dconf", "write", "/org/gnome/desktop/interface/gtk-theme", f"\x27{gtk_theme_name}\x27"])
+    subprocess.run(["dconf", "write", "/org/gnome/desktop/interface/color-scheme", f"\x27prefer-{mode}\x27"])
+    for gtk_version in ["gtk-3.0", "gtk-4.0"]:
+        ini_path = config_dir / gtk_version / "settings.ini"
+        lines = ini_path.read_text().splitlines() if ini_path.exists() else ["[Settings]"]
+        if not any(l.strip() == "[Settings]" for l in lines):
+            lines.insert(0, "[Settings]")
+        updated = []
+        seen_dark = False
+        seen_theme = False
+        for line in lines:
+            if line.startswith("gtk-application-prefer-dark-theme="):
+                updated.append(f"gtk-application-prefer-dark-theme={prefer_dark}")
+                seen_dark = True
+            elif line.startswith("gtk-theme-name="):
+                updated.append(f"gtk-theme-name={gtk_theme_name}")
+                seen_theme = True
+            else:
+                updated.append(line)
+        if not seen_dark:
+            updated.append(f"gtk-application-prefer-dark-theme={prefer_dark}")
+        if not seen_theme:
+            updated.append(f"gtk-theme-name={gtk_theme_name}")
+        atomic_write(ini_path, "\\n".join(updated) + "\\n")"""
+if old_gtk in text:
+    text = text.replace(old_gtk, new_gtk, 1)
+
+# 6b. Remove invalid BrowserColorScheme policy key from apply_chromium
+text = text.replace(
+    "input=json.dumps({\"BrowserThemeColor\": theme_color, \"BrowserColorScheme\": \"device\"})",
+    "input=json.dumps({\"BrowserThemeColor\": theme_color})",
+)
+
+# 6c. Guard --refresh-platform-policy behind pgrep so closed browsers do not spawn zombie daemons
+old_refresh = """        subprocess.run(
             [cmd, "--refresh-platform-policy", "--no-startup-window"],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )"""
-replacement = """        # Only refresh policy if the browser is already running,
+new_refresh = """        # Only refresh policy if the browser is already running,
         # to avoid spawning a persistent zombie daemon with --no-startup-window!
         proc_map = {"brave": "brave", "google-chrome-stable": "chrome", "chromium": "chromium"}
         proc_name = proc_map.get(cmd, cmd)
@@ -81,11 +121,11 @@ replacement = """        # Only refresh policy if the browser is already running
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )"""
-if target in text:
-    with open("/usr/lib/python3.14/site-packages/caelestia/utils/theme.py", "w") as f:
-        f.write(text.replace(target, replacement, 1))
+if old_refresh in text and "proc_map" not in text:
+    text = text.replace(old_refresh, new_refresh, 1)
+
+p.write_text(text)
 '
-    fi
 fi
 
 # 7. Caelestia QML patches - Restore live wallpaper & launcher customizations on upgrades

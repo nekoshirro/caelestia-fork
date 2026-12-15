@@ -785,7 +785,7 @@ cd "$SCRIPT_DIR"
 cmake -B build -G Ninja \
     -DCMAKE_BUILD_TYPE=RelWithDebInfo \
     -DCMAKE_INSTALL_PREFIX=/ \
-    -DVERSION=2.5.0 \
+    -DVERSION=2.6.0 \
     -DDISTRIBUTOR="Caelestia-Fork (custom build)"
 
 # Guard against OOM/thrashing during C++ linking on <=12GB RAM laptops
