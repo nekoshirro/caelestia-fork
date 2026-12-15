@@ -1,0 +1,213 @@
+window.aurora {
+  background-color: @surface@;
+  color: @on-surface@;
+  font-family: "Google Sans Flex", "Google Sans", Roboto, "Noto Sans", sans-serif;
+}
+
+window.aurora headerbar {
+  background-color: @surface@;
+  color: @on-surface@;
+  box-shadow: none;
+  border-bottom: 1px solid @outline-variant@;
+}
+
+.aurora-card {
+  background-color: @surface-container-low@;
+  border-radius: 24px;
+  padding: 16px;
+  border: 1px solid @outline-variant@;
+}
+
+.aurora-subpanel {
+  background-color: @surface-container@;
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.aurora-dropzone {
+  background-color: @surface-container-low@;
+  border-radius: 24px;
+  padding: 24px;
+  border: 2px dashed @outline-variant@;
+}
+
+.aurora-dropzone.drop-active {
+  background-color: @primary-container@;
+  border-color: @primary@;
+}
+
+.hero-title {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: @on-surface@;
+}
+
+.headline-title {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.25px;
+  color: @on-surface@;
+}
+
+.card-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: @on-surface@;
+}
+
+.section-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: @on-surface-variant@;
+}
+
+.aurora-secondary {
+  color: @on-surface-variant@;
+  font-size: 14px;
+}
+
+.aurora-caption {
+  color: @on-surface-variant@;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.aurora-num {
+  font-family: "Google Sans Code", monospace;
+}
+
+.badge-warn {
+  background-color: @tertiary-container@;
+  color: @on-tertiary-container@;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.aurora-chip {
+  background-color: @surface-chip-rgba@;
+  color: @on-surface@;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.aurora-chip-prev {
+  background-color: @secondary-container@;
+  color: @on-secondary-container@;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+button.aurora-primary {
+  background-color: @primary@;
+  color: @on-primary@;
+  border-radius: 999px;
+  min-height: 48px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 20px;
+  border: none;
+}
+
+button.aurora-primary:hover {
+  background-color: @primary-hover@;
+}
+
+button.aurora-primary:active {
+  background-color: @primary-pressed@;
+}
+
+button.aurora-primary:disabled {
+  background-color: @primary-disabled-bg@;
+  color: @on-surface-disabled@;
+}
+
+button.aurora-tonal {
+  background-color: @secondary-container@;
+  color: @on-secondary-container@;
+  border-radius: 999px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 0 18px;
+  border: none;
+}
+
+button.aurora-tonal:hover {
+  background-color: @surface-hover@;
+}
+
+button.aurora-destructive {
+  background-color: @error-container@;
+  color: @on-error-container@;
+  border-radius: 999px;
+  min-height: 48px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 20px;
+  border: none;
+}
+
+button.aurora-outlined {
+  background-color: transparent;
+  color: @primary@;
+  border: 1px solid @outline@;
+  border-radius: 999px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 0 16px;
+}
+
+button.aurora-outlined:hover {
+  background-color: @surface-hover@;
+}
+
+button:focus-visible,
+toggle:focus-visible,
+.compare-focus:focus-visible {
+  outline: 2px solid @primary@;
+  outline-offset: 2px;
+}
+
+.aurora-segmented {
+  background-color: @surface-container-high@;
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.aurora-segmented toggle {
+  border-radius: 999px;
+  min-height: 40px;
+  color: @on-surface-variant@;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.aurora-segmented toggle:checked {
+  background-color: @secondary-container@;
+  color: @on-secondary-container@;
+}
+
+progressbar.aurora-progress trough {
+  min-height: 8px;
+  border-radius: 999px;
+  background-color: @surface-container-highest@;
+}
+
+progressbar.aurora-progress progress {
+  min-height: 8px;
+  border-radius: 999px;
+  background-color: @primary@;
+}
+
+separator.aurora-sep {
+  background-color: @outline-variant@;
+  min-height: 1px;
+}

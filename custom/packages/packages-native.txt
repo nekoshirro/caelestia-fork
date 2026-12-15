@@ -187,3 +187,13 @@ system-config-printer
 # Android & Device Tools
 android-tools
 android-udev
+
+# Aurora Upscale Dependencies
+gtk4
+libadwaita
+python-gobject
+python-cairo
+python-pillow
+python-numpy
+unzip
+desktop-file-utils

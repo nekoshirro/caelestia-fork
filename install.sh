@@ -700,6 +700,19 @@ if [ -d "$SCRIPT_DIR/custom/icons/hicolor" ]; then
     ok "Application icons deployed."
 fi
 
+# Aurora Upscale (Local Real-ESRGAN AI Image Upscaler)
+if [ -d "$SCRIPT_DIR/custom/apps/aurora-upscale" ]; then
+    log "Deploying Aurora Upscale application..."
+    AURORA_DIR="$HOME/aurora-upscale"
+    mkdir -p "$AURORA_DIR"
+    cp -rf "$SCRIPT_DIR/custom/apps/aurora-upscale/"* "$AURORA_DIR/"
+    chmod 755 "$AURORA_DIR/run.sh" "$AURORA_DIR/scripts/"*.sh
+    ln -sf "$AURORA_DIR/run.sh" "$HOME/.local/bin/aurora-upscale"
+    "$AURORA_DIR/scripts/fetch-realesrgan.sh" || warn "Aurora Upscale: failed to fetch realesrgan-ncnn-vulkan; run $AURORA_DIR/scripts/fetch-realesrgan.sh later."
+    "$AURORA_DIR/scripts/install-desktop.sh" || warn "Aurora Upscale: desktop entry installation encountered a warning."
+    ok "Aurora Upscale installed ($AURORA_DIR + app menu + ~/.local/bin/aurora-upscale)."
+fi
+
 # User systemd units
 if [ -f "$SCRIPT_DIR/custom/configs/systemd/filee.service" ]; then
     cp -f "$SCRIPT_DIR/custom/configs/systemd/filee.service" "$HOME/.config/systemd/user/"
@@ -843,6 +856,7 @@ echo -e " • ${BOLD}Wi-Fi Hotspot${RESET}: create_ap concurrent tethering with 
 echo -e " • ${BOLD}Hardware & Audio${RESET}: Legionaura RGB controller & EasyEffects audio tuning with LSP plugins"
 echo -e " • ${BOLD}Live Wallpaper Engine${RESET}: mpvpaper hardware-accelerated, thumbnails pregenerated"
 echo -e " • ${BOLD}Third-Party Apps${RESET}: Antigravity, ZapFast, Brave, Chrome, Filee, Craft Suite, Telegram"
+echo -e " • ${BOLD}Aurora Upscale${RESET}: Local 2x/4x/8x Real-ESRGAN AI image upscaler (GPU Vulkan + Material You)"
 echo -e " • ${BOLD}Performance & Anti-OOM${RESET}: Swappiness 100, power-profiles-daemon, full CPU thread build flags"
 echo -e " • ${BOLD}Fonts${RESET}: Google Sans Flex, MS Fonts, JetBrains Mono, Cascadia Code Nerd"
 echo -e " • ${BOLD}Filee${RESET}: Background converter service & radial menu shortcut ready"
