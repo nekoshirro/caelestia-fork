@@ -48,8 +48,17 @@ def configure_browser_profile(browser_dir):
     for pdir in profile_dirs:
         pref_file = os.path.join(pdir, "Preferences")
         update_json_file(pref_file, {
+            "extensions": {
+                "theme": {
+                    "id": "",
+                    "system_theme": 0
+                }
+            },
             "browser": {
                 "background_mode_enabled": False,
+                "theme": {
+                    "color_scheme2": 0
+                },
                 "clear_data": {
                     "browsing_history_on_exit": True,
                     "cache_on_exit": True,

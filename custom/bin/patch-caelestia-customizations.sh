@@ -105,13 +105,13 @@ text = text.replace(
     "input=json.dumps({\"BrowserThemeColor\": theme_color})",
 )
 
-# 6c. Guard --refresh-platform-policy behind pgrep so closed browsers do not spawn zombie daemons
+# 6c. Guard --refresh-platform-policy behind pgrep + short timeout so closed or temp browsers never hang theme switching
 old_refresh = """        subprocess.run(
             [cmd, "--refresh-platform-policy", "--no-startup-window"],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )"""
-new_refresh = """        # Only refresh policy if the browser is already running,
+old_refresh_v2 = """        # Only refresh policy if the browser is already running,
         # to avoid spawning a persistent zombie daemon with --no-startup-window!
         proc_map = {"brave": "brave", "google-chrome-stable": "chrome", "chromium": "chromium"}
         proc_name = proc_map.get(cmd, cmd)
@@ -121,8 +121,24 @@ new_refresh = """        # Only refresh policy if the browser is already running
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )"""
+new_refresh = """        # Only refresh policy if the browser is already running, with a strict timeout
+        # so theme switching never hangs or leaves theme.lock stuck.
+        proc_map = {"brave": "brave", "google-chrome-stable": "chrome", "chromium": "chromium"}
+        proc_name = proc_map.get(cmd, cmd)
+        if subprocess.run(["pgrep", "-x", proc_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+            try:
+                subprocess.run(
+                    [cmd, "--refresh-platform-policy", "--no-startup-window"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=2,
+                )
+            except subprocess.TimeoutExpired:
+                pass"""
 if old_refresh in text and "proc_map" not in text:
     text = text.replace(old_refresh, new_refresh, 1)
+elif old_refresh_v2 in text:
+    text = text.replace(old_refresh_v2, new_refresh, 1)
 
 p.write_text(text)
 '
