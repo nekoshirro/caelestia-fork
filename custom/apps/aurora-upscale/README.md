@@ -1,20 +1,23 @@
 # Aurora Upscale
 
-Arch Linux desktop app (GTK4 + libadwaita + Python 3) for local 2×, 4×, and 8× AI image upscaling using `realesrgan-ncnn-vulkan`, styled with dynamic Material You & Material 3 Expressive theming.
+Arch Linux desktop app (GTK4 + libadwaita + Python 3) for local AI image & video upscaling (`realesrgan-ncnn-vulkan`) and AI frame interpolation (`rife-ncnn-vulkan`), styled with dynamic Material You & Material 3 Expressive theming.
 
 ## Key Features
 
-- **Local AI models**: `realesrgan-x4plus-anime` (illustrations/anime) and `realesrgan-x4plus` (photos).
-- **2×, 4×, 8× scales**: 8× runs in two passes (`4× → Lanczos ½ → 4×`) with weighted 1:4 progress tracking.
-- **GPU telemetry**: Supports Vulkan GPU selection (NVIDIA RTX 3050 default / AMD Radeon iGPU) with a 1-second utilization ring.
-- **Dynamic OKLCH theme**: Material You palette extracted from the input image (light & dark, WCAG AA verified).
+- **Image AI upscaling**: `2×`, `4×`, and `8×` (`4× → Lanczos ½ → 4×`) using `realesrgan-x4plus-anime` or `realesrgan-x4plus`.
+- **Video AI upscaling & interpolation**:
+  - Target resolution: `Original`, `720p`, `1080p`, `1440p`, `2160p`.
+  - Target frame rate via **RIFE AI**: `Original`, `60`, `120`, `165` fps.
+  - Hardware-accelerated NVENC (`h264_nvenc` on RTX 3050) with `libx264` fallback and audio stream preservation.
+- **GPU selection**: Defaults to NVIDIA RTX 3050 (`-g 1`) while keeping AMD Radeon iGPU (`-g 0`) selectable, with a 1-second utilization ring.
+- **Dynamic OKLCH theme**: Material You palette extracted from the input image or video poster frame (light & dark, WCAG AA verified).
 - **Compare View**: Full-viewport Before/After split slider with 1:1 pixel zoom, alpha checkerboard, and keyboard shortcuts (`←/→`, `Home/End`, `Space`).
 
 ## Setup & Run
 
 ```bash
 cd /home/hafidz/aurora-upscale
-./scripts/fetch-realesrgan.sh    # Download & verify binary + models (once)
+./scripts/fetch-realesrgan.sh    # Download & verify Real-ESRGAN binary + models (once)
 ./scripts/install-desktop.sh     # Install icon & desktop entry to app menu
 ./run.sh                         # Launch directly from terminal
 ```
@@ -23,17 +26,13 @@ Or launch **Aurora Upscale** from your application menu / `gtk-launch io.github.
 
 ## Output
 
-- Results are saved atomically to `~/Pictures/Upscale/<name>_<scale>x.png` (never overwrites input files).
-- UI previews are capped at 2048 px to keep memory usage low.
+- Images are saved atomically to `~/Pictures/Upscale/<name>_<scale>x.png`.
+- Videos are saved atomically to `~/Videos/Upscale/<name>_<res>p_<fps>fps.mp4`.
+- Input files are never overwritten. UI previews are capped at 2048 px.
 
 ## License & Attribution
 
 - Aurora Upscale code: MIT
 - Real-ESRGAN: BSD-3-Clause
-- realesrgan-ncnn-vulkan & ncnn: MIT / BSD-3-Clause
-
-## Limitations
-
-- Processes one image at a time (no batch or video upscaling yet).
-- No arbitrary freehand zoom beyond Fit and 1:1 modes.
-- Memory guard blocks upscales exceeding 150 MPix before execution.
+- realesrgan-ncnn-vulkan & rife-ncnn-vulkan: MIT
+- ncnn Vulkan Engine: BSD-3-Clause

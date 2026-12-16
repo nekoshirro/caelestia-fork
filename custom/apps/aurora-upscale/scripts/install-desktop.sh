@@ -15,15 +15,15 @@ cat > "$DESKTOP_DST" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Aurora Upscale
-GenericName=AI Image Upscaler
-Comment=Upscale images 2x/4x/8x with Real-ESRGAN on local GPU
+GenericName=AI Image & Video Upscaler
+Comment=Upscale images and videos with Real-ESRGAN and RIFE on local GPU
 Exec=${ROOT_DIR}/run.sh %f
 Path=${ROOT_DIR}
 Icon=${APP_ID}
 Terminal=false
 Categories=Graphics;2DGraphics;Utility;
-Keywords=upscale;ai;esrgan;image;anime;photo;
-MimeType=image/png;image/jpeg;image/webp;image/bmp;
+Keywords=upscale;ai;esrgan;rife;image;video;fps;anime;photo;
+MimeType=image/png;image/jpeg;image/webp;image/bmp;video/mp4;video/x-matroska;video/webm;video/quicktime;
 StartupNotify=true
 StartupWMClass=${APP_ID}
 EOF

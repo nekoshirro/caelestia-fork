@@ -32,6 +32,21 @@ from aurora.imaging import (
     save_copy_atomic,
 )
 from aurora.theme import DEFAULT_SEED_HEX, extract_seed_from_image
+from aurora.video import (
+    SUPPORTED_VIDEO_EXTS,
+    VIDEO_FPS_OPTIONS,
+    VIDEO_RESOLUTIONS,
+    VideoInfo,
+    VideoJob,
+    check_video_backend_ready,
+    extract_video_poster,
+    find_rife_binary,
+    find_rife_model,
+    is_supported_video,
+    probe_video,
+    resolve_video_output_path,
+    run_video_job,
+)
 from aurora.widgets.compare import CompareView
 from aurora.widgets.ring import GpuRing
 
@@ -71,10 +86,12 @@ class AuroraWindow(Adw.ApplicationWindow):
         self._state = _State.EMPTY
         self._gpus: list[GpuInfo] = detect_gpus(force=False)
         self._image_info: ImageInfo | None = None
+        self._video_info: VideoInfo | None = None
         self._before_preview: Image.Image | None = None
         self._after_preview: Image.Image | None = None
         self._last_output_path: Path | None = None
         self._has_result = False
+        self._result_is_video = False
 
         self._cancel_event = threading.Event()
         self._run_start_time = 0.0
@@ -226,24 +243,24 @@ class AuroraWindow(Adw.ApplicationWindow):
         icon.add_css_class("aurora-secondary")
         inner.append(icon)
 
-        title = Gtk.Label(label="Upscale images with AI")
+        title = Gtk.Label(label="Upscale images & videos with AI")
         title.add_css_class("hero-title")
         title.set_wrap(True)
         title.set_justify(Gtk.Justification.CENTER)
         inner.append(title)
 
-        sub = Gtk.Label(label="Drag and drop a PNG, JPG, WebP, or BMP image here.")
+        sub = Gtk.Label(label="Drag and drop an image or video (PNG, JPG, WebP, MP4, MKV, WebM, MOV) here.")
         sub.add_css_class("aurora-secondary")
         sub.set_wrap(True)
         sub.set_justify(Gtk.Justification.CENTER)
         inner.append(sub)
 
-        btn = Gtk.Button(label="Choose image")
+        btn = Gtk.Button(label="Choose file")
         btn.add_css_class("aurora-tonal")
         btn.set_halign(Gtk.Align.CENTER)
         btn.set_margin_top(8)
-        btn.set_tooltip_text("Open image chooser dialog (Ctrl+O)")
-        btn.update_property([Gtk.AccessibleProperty.LABEL], ["Choose an image to upscale"])
+        btn.set_tooltip_text("Open file chooser dialog (Ctrl+O)")
+        btn.update_property([Gtk.AccessibleProperty.LABEL], ["Choose an image or video to upscale"])
         btn.connect("clicked", lambda *_: self.open_file_dialog())
         inner.append(btn)
         self._pick_btn = btn
@@ -302,6 +319,22 @@ class AuroraWindow(Adw.ApplicationWindow):
         title.set_halign(Gtk.Align.START)
         card.append(title)
 
+        # Media Mode ToggleGroup (Image / Video)
+        self._mode_group = Adw.ToggleGroup()
+        self._mode_group.add_css_class("aurora-segmented")
+        self._mode_group.update_property([Gtk.AccessibleProperty.LABEL], ["Select media mode"])
+        for name, label, tip in [
+            ("image", "Image", "Upscale static images 2×/4×/8×"),
+            ("video", "Video", "Upscale resolution (720p–2160p) & interpolate FPS (RIFE AI)"),
+        ]:
+            t = Adw.Toggle()
+            t.set_name(name)
+            t.set_label(label)
+            t.set_tooltip(tip)
+            self._mode_group.add(t)
+        self._mode_group.connect("notify::active-name", self._on_media_mode_changed)
+        card.append(self._mode_group)
+
         # Model ToggleGroup
         card.append(self._section_lbl("Model"))
         self._model_group = Adw.ToggleGroup()
@@ -319,8 +352,9 @@ class AuroraWindow(Adw.ApplicationWindow):
         self._model_group.connect("notify::active-name", self._on_option_changed)
         card.append(self._model_group)
 
-        # Scale ToggleGroup
-        card.append(self._section_lbl("Scale"))
+        # Image-only: Scale ToggleGroup
+        self._image_opts_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self._image_opts_box.append(self._section_lbl("Scale"))
         self._scale_group = Adw.ToggleGroup()
         self._scale_group.add_css_class("aurora-segmented")
         self._scale_group.update_property([Gtk.AccessibleProperty.LABEL], ["Select upscale factor"])
@@ -335,7 +369,42 @@ class AuroraWindow(Adw.ApplicationWindow):
             t.set_tooltip(tip)
             self._scale_group.add(t)
         self._scale_group.connect("notify::active-name", self._on_option_changed)
-        card.append(self._scale_group)
+        self._image_opts_box.append(self._scale_group)
+        card.append(self._image_opts_box)
+
+        # Video-only: Resolution (720p-2160p) + Frame Rate (RIFE 60/120/165)
+        self._video_opts_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self._video_opts_box.set_visible(False)
+
+        self._video_opts_box.append(self._section_lbl("Target Resolution"))
+        res_labels = Gtk.StringList.new(
+            ["Original", "720p (HD)", "1080p (Full HD)", "1440p (2K QHD)", "2160p (4K UHD)"]
+        )
+        self._res_dropdown = Gtk.DropDown(model=res_labels)
+        self._res_dropdown.add_css_class("aurora-dropdown")
+        self._res_dropdown.set_tooltip_text("Select output video resolution (720p to 2160p)")
+        self._res_dropdown.update_property([Gtk.AccessibleProperty.LABEL], ["Select target video resolution"])
+        self._res_dropdown.connect("notify::selected", self._on_option_changed)
+        self._video_opts_box.append(self._res_dropdown)
+
+        self._video_opts_box.append(self._section_lbl("Frame Rate (RIFE AI)"))
+        self._fps_group = Adw.ToggleGroup()
+        self._fps_group.add_css_class("aurora-segmented")
+        self._fps_group.update_property([Gtk.AccessibleProperty.LABEL], ["Select target video frame rate"])
+        for name, label, tip in [
+            ("0", "Orig", "Keep original frame rate"),
+            ("60", "60", "Interpolate to 60 fps with RIFE AI"),
+            ("120", "120", "Interpolate to 120 fps with RIFE AI"),
+            ("165", "165", "Interpolate to 165 fps with RIFE AI"),
+        ]:
+            t = Adw.Toggle()
+            t.set_name(name)
+            t.set_label(label)
+            t.set_tooltip(tip)
+            self._fps_group.add(t)
+        self._fps_group.connect("notify::active-name", self._on_option_changed)
+        self._video_opts_box.append(self._fps_group)
+        card.append(self._video_opts_box)
 
         # GPU ToggleGroup
         card.append(self._section_lbl("GPU"))
@@ -477,6 +546,15 @@ class AuroraWindow(Adw.ApplicationWindow):
         bottom.append(save_as_btn)
         self._save_as_btn = save_as_btn
 
+        play_btn = Gtk.Button(label="Play video")
+        play_btn.add_css_class("aurora-outlined")
+        play_btn.set_tooltip_text("Open output video in default player")
+        play_btn.update_property([Gtk.AccessibleProperty.LABEL], ["Play output video"])
+        play_btn.connect("clicked", lambda *_: self._play_output_video())
+        play_btn.set_visible(False)
+        bottom.append(play_btn)
+        self._play_video_btn = play_btn
+
         open_dir_btn = Gtk.Button(label="Open folder")
         open_dir_btn.add_css_class("aurora-tonal")
         open_dir_btn.set_tooltip_text("Open output folder")
@@ -547,13 +625,46 @@ class AuroraWindow(Adw.ApplicationWindow):
 
     def _restore_options_from_config(self) -> None:
         cfg = self._app.config
+        self._mode_group.set_active_name(cfg.get("media_mode", "image"))
         self._model_group.set_active_name(cfg.get("model", "anime"))
         self._scale_group.set_active_name(str(cfg.get("scale", 4)))
+        res_val = int(cfg.get("video_resolution", 1080))
+        res_idx = VIDEO_RESOLUTIONS.index(res_val) if res_val in VIDEO_RESOLUTIONS else 2
+        self._res_dropdown.set_selected(res_idx)
+        self._fps_group.set_active_name(str(cfg.get("video_fps", 60)))
         gpu_str = str(cfg.get("gpu", 1))
         valid_ids = {str(g.index) for g in self._gpus}
         self._gpu_group.set_active_name(gpu_str if gpu_str in valid_ids else str(self._gpus[-1].index))
+        self._sync_media_mode_visibility()
         self._update_primary_button_label()
         self._update_igpu_badge()
+
+    def _selected_media_mode(self) -> str:
+        name = self._mode_group.get_active_name()
+        return name if name in ("image", "video") else "image"
+
+    def _selected_video_resolution(self) -> int:
+        idx = int(self._res_dropdown.get_selected())
+        if 0 <= idx < len(VIDEO_RESOLUTIONS):
+            return VIDEO_RESOLUTIONS[idx]
+        return 1080
+
+    def _selected_video_fps(self) -> int:
+        name = self._fps_group.get_active_name()
+        try:
+            val = int(name) if name is not None else 60
+        except ValueError:
+            val = 60
+        return val if val in VIDEO_FPS_OPTIONS else 60
+
+    def _sync_media_mode_visibility(self) -> None:
+        is_video = self._selected_media_mode() == "video"
+        self._image_opts_box.set_visible(not is_video)
+        self._video_opts_box.set_visible(is_video)
+
+    def _on_media_mode_changed(self, *_args: object) -> None:
+        self._sync_media_mode_visibility()
+        self._on_option_changed()
 
     def _selected_gpu(self) -> GpuInfo:
         active_name = self._gpu_group.get_active_name()
@@ -575,8 +686,11 @@ class AuroraWindow(Adw.ApplicationWindow):
         return name if name in MODELS else "anime"
 
     def _persist_options(self) -> None:
+        self._app.config["media_mode"] = self._selected_media_mode()
         self._app.config["model"] = self._selected_model_key()
         self._app.config["scale"] = self._selected_scale()
+        self._app.config["video_resolution"] = self._selected_video_resolution()
+        self._app.config["video_fps"] = self._selected_video_fps()
         self._app.config["gpu"] = self._selected_gpu().index
         try:
             save_config(self._app.config)
@@ -609,15 +723,26 @@ class AuroraWindow(Adw.ApplicationWindow):
             self._primary_btn.add_css_class("aurora-destructive")
             self._primary_btn.set_sensitive(True)
         else:
-            self._primary_btn.set_label(f"Upscale {self._selected_scale()}×")
+            if self._selected_media_mode() == "video":
+                res = self._selected_video_resolution()
+                fps = self._selected_video_fps()
+                parts = [f"{res}p" if res > 0 else "Orig", f"{fps}fps" if fps > 0 else "Orig"]
+                self._primary_btn.set_label(f"Process Video ({' · '.join(parts)})")
+                has_media = self._video_info is not None
+            else:
+                self._primary_btn.set_label(f"Upscale {self._selected_scale()}×")
+                has_media = self._image_info is not None
             self._primary_btn.remove_css_class("aurora-destructive")
             self._primary_btn.add_css_class("aurora-primary")
-            self._primary_btn.set_sensitive(self._state in (_State.READY, _State.DONE))
+            self._primary_btn.set_sensitive(self._state in (_State.READY, _State.DONE) and has_media)
 
     def _set_controls_enabled(self, enabled: bool) -> None:
         for w in (
+            self._mode_group,
             self._model_group,
             self._scale_group,
+            self._res_dropdown,
+            self._fps_group,
             self._gpu_group,
             self._change_btn,
             self._clear_btn,
@@ -633,13 +758,27 @@ class AuroraWindow(Adw.ApplicationWindow):
         if self._state == _State.RUNNING:
             return
         dialog = Gtk.FileDialog()
-        dialog.set_title("Choose image")
-        flt = Gtk.FileFilter()
-        flt.set_name("Images (PNG, JPG, WebP, BMP)")
+        dialog.set_title("Choose image or video")
+
+        flt_all = Gtk.FileFilter()
+        flt_all.set_name("Images & Videos")
+        for ext in sorted(SUPPORTED_EXTS | SUPPORTED_VIDEO_EXTS):
+            flt_all.add_suffix(ext.lstrip("."))
+
+        flt_img = Gtk.FileFilter()
+        flt_img.set_name("Images (PNG, JPG, WebP, BMP)")
         for ext in sorted(SUPPORTED_EXTS):
-            flt.add_suffix(ext.lstrip("."))
+            flt_img.add_suffix(ext.lstrip("."))
+
+        flt_vid = Gtk.FileFilter()
+        flt_vid.set_name("Videos (MP4, MKV, WebM, MOV, AVI)")
+        for ext in sorted(SUPPORTED_VIDEO_EXTS):
+            flt_vid.add_suffix(ext.lstrip("."))
+
         filters = Gio.ListStore.new(Gtk.FileFilter)
-        filters.append(flt)
+        filters.append(flt_all)
+        filters.append(flt_img)
+        filters.append(flt_vid)
         dialog.set_filters(filters)
 
         last_dir = Path(self._app.config.get("last_dir", "~/Pictures")).expanduser()
@@ -654,11 +793,49 @@ class AuroraWindow(Adw.ApplicationWindow):
         except GLib.Error:
             return
         if gfile is not None and gfile.get_path():
-            self.load_image_path(Path(gfile.get_path()))
+            self.load_media_path(Path(gfile.get_path()))
 
     def load_image_path(self, path: Path) -> None:
+        self.load_media_path(path)
+
+    def load_media_path(self, path: Path) -> None:
         if self._state == _State.RUNNING:
             return
+        if is_supported_video(path):
+            try:
+                vinfo = probe_video(path)
+                poster = extract_video_poster(path)
+            except ValueError as exc:
+                self._show_toast(str(exc))
+                return
+            except Exception as exc:
+                self._show_toast(f"Failed to open video: {exc}")
+                return
+
+            self._video_info = vinfo
+            self._image_info = None
+            self._before_preview = poster
+            self._preview_pic.set_paintable(_pil_to_texture(poster))
+            self._input_meta_label.set_text(
+                f"{vinfo.path.name} · {vinfo.width}×{vinfo.height} · {vinfo.fps:.0f} fps · {vinfo.duration:.1f}s · {_fmt_bytes(vinfo.file_size)}"
+            )
+            self._window_title.set_subtitle(vinfo.path.name)
+            self._mode_group.set_active_name("video")
+            self._left_stack.set_visible_child_name("preview")
+
+            self._app.config["last_dir"] = str(vinfo.path.parent)
+            try:
+                save_config(self._app.config)
+            except OSError:
+                pass
+
+            self._state = _State.READY
+            if self._has_result:
+                self._prev_badge.set_visible(True)
+            self._update_primary_button_label()
+            self._schedule_seed_extraction()
+            return
+
         try:
             info = probe_image(path)
             preview = make_preview(path)
@@ -670,12 +847,14 @@ class AuroraWindow(Adw.ApplicationWindow):
             return
 
         self._image_info = info
+        self._video_info = None
         self._before_preview = preview
         self._preview_pic.set_paintable(_pil_to_texture(preview))
         self._input_meta_label.set_text(
             f"{info.path.name} · {info.width}×{info.height} · {_fmt_bytes(info.file_size)}"
         )
         self._window_title.set_subtitle(info.path.name)
+        self._mode_group.set_active_name("image")
         self._left_stack.set_visible_child_name("preview")
 
         self._app.config["last_dir"] = str(info.path.parent)
@@ -694,6 +873,7 @@ class AuroraWindow(Adw.ApplicationWindow):
         if self._state == _State.RUNNING:
             return
         self._image_info = None
+        self._video_info = None
         self._before_preview = None
         self._preview_pic.set_paintable(None)
         self._window_title.set_subtitle("")
@@ -735,6 +915,9 @@ class AuroraWindow(Adw.ApplicationWindow):
             self._status_label.set_text("Cancelling…")
 
     def _start_upscale(self) -> None:
+        if self._selected_media_mode() == "video":
+            self._start_video_upscale()
+            return
         if self._image_info is None:
             return
         ready, detail = check_backend_ready()
@@ -785,6 +968,107 @@ class AuroraWindow(Adw.ApplicationWindow):
             daemon=True,
         )
         worker.start()
+
+    def _start_video_upscale(self) -> None:
+        if self._video_info is None:
+            return
+        target_height = self._selected_video_resolution()
+        target_fps = self._selected_video_fps()
+        need_upscale = target_height > self._video_info.height
+        need_rife = target_fps > 0 and target_fps > (self._video_info.fps + 0.5)
+        ready, detail = check_video_backend_ready(need_upscale=need_upscale, need_rife=need_rife)
+        if not ready:
+            self._show_missing_binary_dialog(detail)
+            return
+
+        out_dir = Path(self._app.config.get("video_output_dir", "~/Videos/Upscale")).expanduser()
+        out_path = resolve_video_output_path(self._video_info.path, out_dir, target_height, target_fps)
+        model_id = MODELS[self._selected_model_key()]
+        gpu = self._selected_gpu()
+        tile = int(self._app.config.get("tile", 0))
+
+        vjob = VideoJob(
+            src=self._video_info.path,
+            out=out_path,
+            model=model_id,
+            target_height=target_height,
+            target_fps=target_fps,
+            gpu=gpu.index,
+            tile=tile,
+        )
+
+        self._cancel_event.clear()
+        self._state = _State.RUNNING
+        self._run_start_time = time.monotonic()
+        self._last_progress_ui = 0.0
+        self._set_controls_enabled(False)
+        self._update_primary_button_label()
+
+        self._progress_box.set_visible(True)
+        self._spinner.set_visible(True)
+        self._spinner.start()
+        self._progress_bar.set_fraction(0.0)
+        self._status_label.set_text("Starting video AI…")
+
+        worker = threading.Thread(
+            target=self._video_worker_run,
+            args=(vjob, gpu.short_name, self._video_info),
+            name="aurora-video-worker",
+            daemon=True,
+        )
+        worker.start()
+
+    def _video_worker_run(self, job: VideoJob, gpu_short: str, src_info: VideoInfo) -> None:
+        try:
+            def on_prog(frac: float, label: str) -> None:
+                GLib.idle_add(self._on_worker_progress, frac, label)
+
+            run_video_job(job, on_prog, self._cancel_event.is_set)
+            out_info = probe_video(job.out)
+            after_preview = extract_video_poster(job.out)
+            elapsed = time.monotonic() - self._run_start_time
+            GLib.idle_add(
+                self._on_video_worker_done,
+                job,
+                after_preview,
+                (src_info.width, src_info.height),
+                out_info,
+                elapsed,
+                gpu_short,
+            )
+        except EngineError as exc:
+            GLib.idle_add(self._on_worker_error, exc)
+        except Exception as exc:
+            GLib.idle_add(self._on_worker_error, EngineError(str(exc), code="failed"))
+
+    def _on_video_worker_done(
+        self,
+        job: VideoJob,
+        after_preview: Image.Image,
+        before_dims: tuple[int, int],
+        out_info: VideoInfo,
+        elapsed: float,
+        gpu_short: str,
+    ) -> bool:
+        self._state = _State.DONE
+        self._finish_running_ui()
+
+        self._after_preview = after_preview
+        self._last_output_path = job.out
+        self._has_result = True
+        self._result_is_video = True
+        self._prev_badge.set_visible(False)
+        self._one_to_one_btn.set_active(False)
+        self._play_video_btn.set_visible(True)
+
+        after_dims = (out_info.width, out_info.height)
+        self._compare.set_images(self._before_preview, after_preview, before_dims, after_dims)
+        self._result_meta_label.set_text(
+            f"{out_info.width}×{out_info.height} · {out_info.fps:.0f} fps · {_fmt_bytes(out_info.file_size)} · {elapsed:.1f} s · {gpu_short}"
+        )
+        self._left_stack.set_visible_child_name("result")
+        self._show_toast(f"Saved video to {job.out.parent}")
+        return False
 
     def _worker_run(self, job: Job, gpu_short: str, src_info: ImageInfo) -> None:
         try:
@@ -852,8 +1136,10 @@ class AuroraWindow(Adw.ApplicationWindow):
         self._after_preview = after_preview
         self._last_output_path = job.out
         self._has_result = True
+        self._result_is_video = False
         self._prev_badge.set_visible(False)
         self._one_to_one_btn.set_active(False)
+        self._play_video_btn.set_visible(False)
 
         before_dims = (
             (self._image_info.width, self._image_info.height)
@@ -869,7 +1155,7 @@ class AuroraWindow(Adw.ApplicationWindow):
         return False
 
     def _on_worker_error(self, err: EngineError) -> bool:
-        self._state = _State.READY if self._image_info is not None else _State.EMPTY
+        self._state = _State.READY if (self._image_info is not None or self._video_info is not None) else _State.EMPTY
         self._finish_running_ui()
 
         if err.code == "cancelled":
@@ -988,6 +1274,11 @@ class AuroraWindow(Adw.ApplicationWindow):
         except OSError as exc:
             self._show_toast(f"Failed to save: {exc}")
 
+    def _play_output_video(self) -> None:
+        if self._last_output_path is not None and self._last_output_path.exists():
+            launcher = Gtk.FileLauncher.new(Gio.File.new_for_path(str(self._last_output_path)))
+            launcher.launch(self, None, None)
+
     def _open_output_folder(self) -> None:
         if self._last_output_path is not None and self._last_output_path.exists():
             launcher = Gtk.FileLauncher.new(Gio.File.new_for_path(str(self._last_output_path)))
@@ -1090,19 +1381,22 @@ class AuroraWindow(Adw.ApplicationWindow):
     def _show_about_dialog(self) -> None:
         gtk_ver = f"{Gtk.get_major_version()}.{Gtk.get_minor_version()}.{Gtk.get_micro_version()}"
         adw_ver = f"{Adw.get_major_version()}.{Adw.get_minor_version()}.{Adw.get_micro_version()}"
+        rife_bin = find_rife_binary()
+        rife_model = find_rife_model()
         dbg = (
             f"GTK: {gtk_ver}\n"
             f"libadwaita: {adw_ver}\n"
             f"Pillow: {PIL.__version__}\n"
-            f"Binary: {BINARY_PATH}\n"
-            f"Models: realesrgan-x4plus-anime, realesrgan-x4plus"
+            f"Real-ESRGAN: {BINARY_PATH}\n"
+            f"Models: realesrgan-x4plus-anime, realesrgan-x4plus\n"
+            f"RIFE: {rife_bin or 'not found'} ({rife_model.name if rife_model else 'no model'})"
         )
         about = Adw.AboutDialog(
             application_name=APP_NAME,
             application_icon="io.github.hafidz.AuroraUpscale",
             version=APP_VERSION,
             developer_name="Hafidz Muzakky",
-            comments="Upscale images 2×/4×/8× on local GPU with Real-ESRGAN (ncnn-vulkan).",
+            comments="Upscale images and videos on local GPU with Real-ESRGAN and RIFE.",
             license_type=Gtk.License.MIT_X11,
             debug_info=dbg,
             website="https://github.com/xinntao/Real-ESRGAN",
@@ -1112,6 +1406,7 @@ class AuroraWindow(Adw.ApplicationWindow):
             [
                 "Real-ESRGAN (BSD-3-Clause)",
                 "realesrgan-ncnn-vulkan (MIT)",
+                "rife-ncnn-vulkan (MIT)",
                 "ncnn Vulkan Engine (BSD-3-Clause)",
             ],
         )
