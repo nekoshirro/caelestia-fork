@@ -33,7 +33,7 @@ TEMP_SWAP_CREATED=false
 
 cleanup() {
     if [ "$TEMP_SWAP_CREATED" = true ] && [ -f /swapfile_temp ]; then
-        log "Cleaning up temporary 16GB build swap..."
+        log "Cleaning up temporary 8GB build swap..."
         sudo swapoff /swapfile_temp 2>/dev/null || true
         sudo rm -f /swapfile_temp || true
         ok "Temporary swap removed."
@@ -66,21 +66,22 @@ trap 'kill "$SUDO_PID" 2>/dev/null || true; cleanup' EXIT INT TERM
 # ------------------------------------------------------------------------------
 log "Checking memory & configuring anti-OOM compile protections..."
 TOTAL_SWAP_KB=$(grep SwapTotal /proc/meminfo | awk '{print $2}')
-if [ "$TOTAL_SWAP_KB" -lt 16000000 ]; then
-    log "Available swap is under 16GB. Creating 16GB temporary high-speed swap for compile safety..."
+AVAIL_ROOT_GB=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
+if [ "$TOTAL_SWAP_KB" -lt 8000000 ] && [ "${AVAIL_ROOT_GB:-0}" -ge 12 ]; then
+    log "Available swap is under 8GB. Creating 8GB temporary high-speed swap for compile safety..."
     if swapon --show=NAME --noheadings | grep -qx "/swapfile_temp"; then
         sudo swapoff /swapfile_temp 2>/dev/null || true
     fi
     sudo rm -f /swapfile_temp
-    sudo fallocate -l 16G /swapfile_temp || sudo dd if=/dev/zero of=/swapfile_temp bs=1M count=16384 status=progress
+    sudo fallocate -l 8G /swapfile_temp || sudo dd if=/dev/zero of=/swapfile_temp bs=1M count=8192 status=progress
     sudo chmod 600 /swapfile_temp
     sudo mkswap /swapfile_temp >/dev/null
     sudo swapon -p 32767 /swapfile_temp
     sudo sysctl -q -w vm.swappiness=100 vm.watermark_scale_factor=125 vm.page-cluster=0
     TEMP_SWAP_CREATED=true
-    ok "Activated 16GB temporary swap (priority 32767, swappiness=100)."
+    ok "Activated 8GB temporary swap (priority 32767, swappiness=100)."
 else
-    ok "Sufficient swap available (${TOTAL_SWAP_KB} kB)."
+    ok "Sufficient swap or constrained disk (${TOTAL_SWAP_KB} kB swap, ${AVAIL_ROOT_GB:-0}G free)."
 fi
 
 export MAKEFLAGS="-j$(nproc)"

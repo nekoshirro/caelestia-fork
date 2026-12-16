@@ -205,6 +205,22 @@ def stop_live_wallpaper(quiet: bool = False, restore_static: bool = True):
     pass
 
 
+def set_static_wallpaper(img_path: Path):
+    ensure_dirs()
+    img_path = img_path.resolve()
+    subprocess.run(["killall", "-9", "mpvpaper"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if CURRENT_FILE.exists():
+        CURRENT_FILE.unlink(missing_ok=True)
+    if img_path.is_file():
+        LAST_STATIC_FILE.write_text(str(img_path))
+    set_shell_wallpaper_enabled(True)
+    subprocess.run(
+        ["caelestia", "wallpaper", "-f", str(img_path), *get_smart_args()],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
 def restore_live_wallpaper():
     if CURRENT_FILE.exists():
         try:
@@ -321,6 +337,9 @@ def main():
     if cmd == "set" and len(sys.argv) >= 3:
         target = Path(sys.argv[2])
         set_live_wallpaper(target)
+    elif cmd == "set-static" and len(sys.argv) >= 3:
+        target = Path(sys.argv[2])
+        set_static_wallpaper(target)
     elif cmd == "stop":
         restore_static = "--no-restore" not in sys.argv[2:]
         stop_live_wallpaper(restore_static=restore_static)

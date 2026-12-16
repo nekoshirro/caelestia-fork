@@ -76,8 +76,7 @@ Searcher {
         if (isVideo(path)) {
             Quickshell.execDetached(["caelestia-livewall", "set", path]);
         } else {
-            Quickshell.execDetached(["caelestia-livewall", "stop", "--no-restore"]);
-            Quickshell.execDetached(["caelestia", "wallpaper", "-f", path, ...smartArg]);
+            Quickshell.execDetached(["caelestia-livewall", "set-static", path]);
         }
     }
 

@@ -498,6 +498,7 @@ if [ -n "$REPO_SRC" ]; then
         modules/utilities/cards/Toggles.qml \
         modules/nexus/pages/panels/UtilitiesPanel.qml \
         modules/utilities/toasts/ToastItem.qml \
+        modules/bar/popouts/Content.qml \
         modules/bar/popouts/Bluetooth.qml \
         modules/nexus/pages/BluetoothPage.qml \
         modules/drawers/ContentWindow.qml \
