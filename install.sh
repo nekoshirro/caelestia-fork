@@ -222,7 +222,37 @@ fi
 # ------------------------------------------------------------------------------
 log "Deploying system-level configuration files..."
 
-# Sysctl Configurations (Swap Tuning, Network MTU Probing)
+# TCP ROCCET / ROCCET v2 DKMS Kernel Module (built before sysctl so roccet_v2 activates cleanly)
+if [ -d "$SCRIPT_DIR/custom/kernel/tcp-roccet" ]; then
+    log "Building and installing TCP ROCCET v2 DKMS module..."
+    if ! command -v dkms >/dev/null 2>&1; then
+        sudo pacman -S --needed --noconfirm dkms || warn "Failed to install dkms; skipping tcp-roccet DKMS build."
+    fi
+    if command -v dkms >/dev/null 2>&1 && [ -d "/usr/lib/modules/$(uname -r)/build" ]; then
+        sudo dkms remove -m tcp-roccet -v 2.0 --all >/dev/null 2>&1 || true
+        sudo rm -rf /usr/src/tcp-roccet-2.0
+        sudo mkdir -p /usr/src/tcp-roccet-2.0
+        sudo cp -f "$SCRIPT_DIR/custom/kernel/tcp-roccet/"* /usr/src/tcp-roccet-2.0/
+        if sudo dkms add -m tcp-roccet -v 2.0 && sudo dkms build -m tcp-roccet -v 2.0 && sudo dkms install -m tcp-roccet -v 2.0; then
+            ok "TCP ROCCET v2 DKMS module built and installed."
+        else
+            warn "TCP ROCCET v2 DKMS build failed; continuing with kernel default TCP CC."
+        fi
+    else
+        warn "Kernel headers or dkms missing for $(uname -r); skipping tcp-roccet DKMS build."
+    fi
+fi
+
+# Boot-time kernel modules (load bbr3 + roccet_v2 alongside built-in cubic/reno)
+if [ -d "$SCRIPT_DIR/custom/configs/modules-load.d" ]; then
+    sudo mkdir -p /etc/modules-load.d
+    sudo cp -f "$SCRIPT_DIR/custom/configs/modules-load.d/"*.conf /etc/modules-load.d/
+    sudo modprobe tcp_bbr3 2>/dev/null || true
+    sudo modprobe tcp_roccet_v2 2>/dev/null || true
+    ok "Deployed /etc/modules-load.d/*.conf."
+fi
+
+# Sysctl Configurations (Swap Tuning, Network MTU Probing, TCP ROCCET v2 + fq)
 if [ -d "$SCRIPT_DIR/custom/configs/sysctl.d" ]; then
     sudo cp -f "$SCRIPT_DIR/custom/configs/sysctl.d/"*.conf /etc/sysctl.d/
     sudo sysctl --system >/dev/null 2>&1 || true
@@ -859,6 +889,7 @@ echo -e " • ${BOLD}Live Wallpaper Engine${RESET}: mpvpaper hardware-accelerate
 echo -e " • ${BOLD}Third-Party Apps${RESET}: Antigravity, ZapFast, Brave, Chrome, Filee, Craft Suite, Telegram"
 echo -e " • ${BOLD}Aurora Upscale${RESET}: Local 2x/4x/8x Real-ESRGAN AI image upscaler (GPU Vulkan + Material You)"
 echo -e " • ${BOLD}Performance & Anti-OOM${RESET}: Swappiness 100, power-profiles-daemon, full CPU thread build flags"
+echo -e " • ${BOLD}TCP Congestion Control${RESET}: TCP ROCCET v2 (DKMS) + fq pacing default, boot modules: cubic, reno, bbr3, roccet_v2"
 echo -e " • ${BOLD}Fonts${RESET}: Google Sans Flex, MS Fonts, JetBrains Mono, Cascadia Code Nerd"
 echo -e " • ${BOLD}Filee${RESET}: Background converter service & radial menu shortcut ready"
 echo -e " • ${BOLD}Wallpapers${RESET}: 20 animated video wallpapers (10-bit HEVC 165fps via Git LFS) + static wallpapers (default: Anime-Summer-Girl-1080p.png) deployed\n"
