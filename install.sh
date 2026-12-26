@@ -259,11 +259,21 @@ if [ -d "$SCRIPT_DIR/custom/configs/sysctl.d" ]; then
     ok "Deployed /etc/sysctl.d/*.conf."
 fi
 
-# Modprobe Configurations (NVIDIA DRM KMS & hybrid options)
+# Modprobe Configurations (NVIDIA DRM KMS, AMD PWM backlight fix)
 if [ -d "$SCRIPT_DIR/custom/configs/modprobe.d" ]; then
     sudo mkdir -p /etc/modprobe.d
     sudo cp -f "$SCRIPT_DIR/custom/configs/modprobe.d/"*.conf /etc/modprobe.d/
     ok "Deployed /etc/modprobe.d/*.conf."
+fi
+
+# Ensure amdgpu.backlight=0 is present in UKI kernel cmdline so early-KMS amdgpu always uses PWM
+if [ -f /etc/kernel/cmdline ] && ! grep -qw 'amdgpu.backlight=0' /etc/kernel/cmdline; then
+    sudo sed -i 's/[[:space:]]*$/ amdgpu.backlight=0/' /etc/kernel/cmdline
+    if command -v mkinitcpio >/dev/null 2>&1; then
+        log "Rebuilding initramfs/UKI with amdgpu.backlight=0..."
+        sudo mkinitcpio -P || warn "mkinitcpio -P failed; rebuild initramfs manually."
+    fi
+    ok "Configured amdgpu.backlight=0 in /etc/kernel/cmdline."
 fi
 
 # Environment Variables (VA-API Radeon, Firefox Sandbox, Filee Gestures)
